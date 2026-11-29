@@ -38,6 +38,91 @@ function formatVehicle(rec: DataStoreRecord): string {
   return lines.join("\n");
 }
 
+/**
+ * Build CKAN datastore_search params from user criteria.
+ *
+ * Free-text name fields (manufacturer, commercial name, color) are stored as
+ * compound values such as "טויוטה יפן" or "שנהב לבן", so an exact `filters`
+ * match on "טויוטה" returns 0. Those go into a field-specific full-text `q`
+ * (whole-word match: every word the user typed must appear in that field)
+ * unless exactMatch is set. Enumerated fields (fuel type, ownership, year)
+ * always use exact `filters`, because a word match would widen them (e.g.
+ * "חשמל" would also match "חשמל/בנזין" plug-in hybrids).
+ */
+function buildQuery(
+  textCriteria: Record<string, string | undefined>,
+  exactCriteria: Record<string, string | number | undefined>,
+  exactMatch: boolean
+): {
+  filters?: Record<string, unknown>;
+  q?: Record<string, string>;
+  description: string[];
+} {
+  const filters: Record<string, unknown> = {};
+  const q: Record<string, string> = {};
+  const description: string[] = [];
+  for (const [field, raw] of Object.entries(textCriteria)) {
+    const value = raw?.trim();
+    if (!value) continue;
+    if (exactMatch) {
+      filters[field] = value;
+      description.push(`${field} = "${value}"`);
+    } else {
+      q[field] = value;
+      description.push(`${field} contains word(s) "${value}"`);
+    }
+  }
+  for (const [field, value] of Object.entries(exactCriteria)) {
+    if (value === undefined || value === "") continue;
+    filters[field] = value;
+    description.push(`${field} = ${JSON.stringify(value)}`);
+  }
+  return {
+    filters: Object.keys(filters).length ? filters : undefined,
+    q: Object.keys(q).length ? q : undefined,
+    description,
+  };
+}
+
+/** Summarize which distinct values of the given fields appear in records. */
+function matchedValues(
+  records: DataStoreRecord[],
+  fields: string[]
+): string[] {
+  const out: string[] = [];
+  for (const field of fields) {
+    const counts = new Map<string, number>();
+    for (const rec of records) {
+      const v = String(rec[field] ?? "").trim();
+      if (v) counts.set(v, (counts.get(v) || 0) + 1);
+    }
+    if (counts.size === 0) continue;
+    const top = [...counts.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 15)
+      .map(([v]) => v);
+    out.push(
+      `- ${field}: ${top.join(", ")}${counts.size > 15 ? `, and ${counts.size - 15} more` : ""}`
+    );
+  }
+  return out;
+}
+
+const MATCH_NOTE =
+  "Manufacturer, commercial name and color are matched by whole word (case-insensitive): " +
+  "'טויוטה' matches 'טויוטה יפן', 'טויוטה טורקיה' and every other Toyota plant, and 'COROLLA' also matches 'COROLLA CROSS'. " +
+  "Set exact_match=true to require the full stored value instead.";
+
+const FUEL_VALUES = "בנזין, דיזל, חשמל, חשמל/בנזין, חשמל/דיזל, גפמ\"";
+const OWNERSHIP_VALUES = "פרטי, חברה, ליסינג, השכרה, סוחר";
+
+const ExactMatchSchema = z
+  .boolean()
+  .default(false)
+  .describe(
+    "If true, manufacturer/commercial_name/color must equal the full stored value (e.g. 'טויוטה יפן'). Default false: whole-word match."
+  );
+
 function truncate(text: string): string {
   if (text.length <= CHARACTER_LIMIT) return text;
   return (
@@ -69,13 +154,13 @@ const SearchByModelSchema = z
       .string()
       .optional()
       .describe(
-        "Manufacturer name in Hebrew (tozeret_nm), e.g. 'טויוטה', 'יונדאי'"
+        "Manufacturer name in Hebrew (tozeret_nm), e.g. 'טויוטה', 'יונדאי'. Whole-word match by default; stored values include the plant country, e.g. 'טויוטה יפן'."
       ),
     commercial_name: z
       .string()
       .optional()
       .describe(
-        "Commercial model name (kinuy_mishari), e.g. 'COROLLA', 'i20'"
+        "Commercial model name (kinuy_mishari), e.g. 'COROLLA', 'i20'. Whole-word, case-insensitive match by default."
       ),
     year: z
       .number()
@@ -85,7 +170,10 @@ const SearchByModelSchema = z
     fuel_type: z
       .string()
       .optional()
-      .describe("Fuel type in Hebrew (sug_delek_nm), e.g. 'בנזין', 'דיזל', 'חשמל'"),
+      .describe(
+        `Fuel type in Hebrew (sug_delek_nm), exact value. Values in the data: ${FUEL_VALUES}. 'חשמל' is fully electric only.`
+      ),
+    exact_match: ExactMatchSchema,
     limit: z.number().int().min(1).max(100).default(20).describe("Max results"),
     offset: z
       .number()
@@ -105,11 +193,15 @@ const CountVehiclesSchema = z
     manufacturer: z
       .string()
       .optional()
-      .describe("Manufacturer name in Hebrew, e.g. 'טויוטה'"),
+      .describe(
+        "Manufacturer name in Hebrew, e.g. 'טויוטה'. Whole-word match by default, so 'טויוטה' counts every Toyota plant ('טויוטה יפן', 'טויוטה טורקיה', ...)."
+      ),
     fuel_type: z
       .string()
       .optional()
-      .describe("Fuel type in Hebrew, e.g. 'בנזין', 'דיזל', 'חשמל'"),
+      .describe(
+        `Fuel type in Hebrew, exact value. Values in the data: ${FUEL_VALUES}. 'חשמל' is fully electric only.`
+      ),
     year: z
       .number()
       .int()
@@ -118,11 +210,14 @@ const CountVehiclesSchema = z
     color: z
       .string()
       .optional()
-      .describe("Vehicle color in Hebrew, e.g. 'לבן', 'שחור'"),
+      .describe(
+        "Vehicle color in Hebrew, e.g. 'לבן', 'שחור'. Whole-word match by default ('לבן' matches 'שנהב לבן', 'שחור' matches 'שחור מטלי')."
+      ),
     ownership: z
       .string()
       .optional()
-      .describe("Ownership type in Hebrew, e.g. 'פרטי', 'השכרה'"),
+      .describe(`Ownership type in Hebrew, exact value. Values in the data: ${OWNERSHIP_VALUES}.`),
+    exact_match: ExactMatchSchema,
   })
   .strict();
 
@@ -148,7 +243,9 @@ const ListManufacturersSchema = z
     search: z
       .string()
       .optional()
-      .describe("Optional text search to filter manufacturer names (Hebrew)"),
+      .describe(
+        "Optional word to filter manufacturer names (Hebrew, whole-word match on the manufacturer field), e.g. 'טויוטה'"
+      ),
   })
   .strict();
 
@@ -201,6 +298,7 @@ export function registerTools(server: McpServer): void {
               text: `Error: ${error instanceof Error ? error.message : String(error)}`,
             },
           ],
+          isError: true,
         };
       }
     }
@@ -214,7 +312,7 @@ export function registerTools(server: McpServer): void {
       description:
         "Search Israeli vehicles by manufacturer, commercial name, year, or fuel type. " +
         "Manufacturer names are in Hebrew (e.g. 'טויוטה'). Commercial names are usually " +
-        "in English (e.g. 'COROLLA'). Supports pagination via limit and offset.",
+        "in English (e.g. 'COROLLA'). " + MATCH_NOTE + " Supports pagination via limit and offset.",
       inputSchema: SearchByModelSchema,
       annotations: {
         readOnlyHint: true,
@@ -222,15 +320,15 @@ export function registerTools(server: McpServer): void {
         openWorldHint: true,
       },
     },
-    async ({ manufacturer, commercial_name, year, fuel_type, limit, offset }) => {
+    async ({ manufacturer, commercial_name, year, fuel_type, exact_match, limit, offset }) => {
       try {
-        const filters: Record<string, unknown> = {};
-        if (manufacturer) filters.tozeret_nm = manufacturer;
-        if (commercial_name) filters.kinuy_mishari = commercial_name;
-        if (year) filters.shnat_yitzur = year;
-        if (fuel_type) filters.sug_delek_nm = fuel_type;
+        const query = buildQuery(
+          { tozeret_nm: manufacturer, kinuy_mishari: commercial_name },
+          { shnat_yitzur: year, sug_delek_nm: fuel_type },
+          exact_match
+        );
 
-        if (Object.keys(filters).length === 0) {
+        if (query.description.length === 0) {
           return {
             content: [
               {
@@ -238,23 +336,33 @@ export function registerTools(server: McpServer): void {
                 text: "Error: Provide at least one filter (manufacturer, commercial_name, year, or fuel_type).",
               },
             ],
+            isError: true,
           };
         }
 
-        const result = await datastoreSearch({ filters, limit, offset });
+        const result = await datastoreSearch({
+          filters: query.filters,
+          q: query.q,
+          limit,
+          offset,
+        });
 
         if (result.records.length === 0) {
           return {
             content: [
               {
                 type: "text" as const,
-                text: "No vehicles found matching the given criteria.",
+                text:
+                  `No vehicles found matching [${query.description.join(", ")}].` +
+                  (exact_match
+                    ? " exact_match requires the full stored value (e.g. 'טויוטה יפן'); try exact_match=false."
+                    : " Use list_manufacturers to see how manufacturer names are spelled in the data."),
               },
             ],
           };
         }
 
-        const header = `Found ${result.total} vehicles (showing ${result.records.length}, offset ${offset}).\n\n`;
+        const header = `Found ${result.total.toLocaleString()} vehicles matching [${query.description.join(", ")}] (showing ${result.records.length}, offset ${offset}).\n\n`;
         const body = result.records.map(formatVehicle).join("\n\n");
         const hasMore = result.total > offset + result.records.length;
         const footer = hasMore
@@ -274,6 +382,7 @@ export function registerTools(server: McpServer): void {
               text: `Error: ${error instanceof Error ? error.message : String(error)}`,
             },
           ],
+          isError: true,
         };
       }
     }
@@ -287,8 +396,9 @@ export function registerTools(server: McpServer): void {
       description:
         "Count how many vehicles in the Israeli registry match given criteria. " +
         "Filter by manufacturer (Hebrew), fuel type, year, color, or ownership type. " +
-        "Returns the total count without fetching individual records. " +
-        "Example: count electric cars by setting fuel_type to 'חשמל'.",
+        "Returns the total count, plus a sample of the matched manufacturer/color values when a word match is used. " +
+        MATCH_NOTE + " Fuel type and ownership are exact values. " +
+        "Examples: count electric cars with fuel_type 'חשמל'; count Toyotas with manufacturer 'טויוטה'.",
       inputSchema: CountVehiclesSchema,
       annotations: {
         readOnlyHint: true,
@@ -296,16 +406,15 @@ export function registerTools(server: McpServer): void {
         openWorldHint: true,
       },
     },
-    async ({ manufacturer, fuel_type, year, color, ownership }) => {
+    async ({ manufacturer, fuel_type, year, color, ownership, exact_match }) => {
       try {
-        const filters: Record<string, unknown> = {};
-        if (manufacturer) filters.tozeret_nm = manufacturer;
-        if (fuel_type) filters.sug_delek_nm = fuel_type;
-        if (year) filters.shnat_yitzur = year;
-        if (color) filters.tzeva_rechev = color;
-        if (ownership) filters.baalut = ownership;
+        const query = buildQuery(
+          { tozeret_nm: manufacturer, tzeva_rechev: color },
+          { sug_delek_nm: fuel_type, shnat_yitzur: year, baalut: ownership },
+          exact_match
+        );
 
-        if (Object.keys(filters).length === 0) {
+        if (query.description.length === 0) {
           // Return total fleet size
           const result = await datastoreSearch({ limit: 0 });
           return {
@@ -318,19 +427,36 @@ export function registerTools(server: McpServer): void {
           };
         }
 
-        const result = await datastoreSearch({ filters, limit: 0 });
+        // When a word match is used, fetch a small sample of the matched
+        // field values so the caller can see what the match actually covered.
+        const sampleFields = query.q ? Object.keys(query.q) : [];
+        const result = await datastoreSearch({
+          filters: query.filters,
+          q: query.q,
+          limit: sampleFields.length ? 1000 : 0,
+          fields: sampleFields.length ? sampleFields.join(",") : undefined,
+        });
 
-        const criteria = Object.entries(filters)
-          .map(([k, v]) => `${k}=${v}`)
-          .join(", ");
+        const lines = [
+          `Vehicles matching [${query.description.join(", ")}]: ${result.total.toLocaleString()}`,
+        ];
+        const matched = matchedValues(result.records, sampleFields);
+        if (matched.length && result.total > 0) {
+          lines.push(
+            "",
+            `Matched values (from a sample of ${result.records.length.toLocaleString()} records):`,
+            ...matched
+          );
+        }
+        if (result.total === 0 && !exact_match && sampleFields.length) {
+          lines.push(
+            "",
+            "Note: manufacturer and color are whole-word matches. Use list_manufacturers to see how names are spelled in the data."
+          );
+        }
 
         return {
-          content: [
-            {
-              type: "text" as const,
-              text: `Vehicles matching [${criteria}]: ${result.total.toLocaleString()}`,
-            },
-          ],
+          content: [{ type: "text" as const, text: lines.join("\n") }],
         };
       } catch (error) {
         return {
@@ -340,6 +466,7 @@ export function registerTools(server: McpServer): void {
               text: `Error: ${error instanceof Error ? error.message : String(error)}`,
             },
           ],
+          isError: true,
         };
       }
     }
@@ -381,8 +508,11 @@ export function registerTools(server: McpServer): void {
 
         const rec = result.records[0];
         const validUntil = String(rec.tokef_dt || "");
-        const validDate = new Date(String(rec.tokef_dt || ""));
-        const isValid = !isNaN(validDate.getTime()) && validDate >= new Date();
+        // tokef_dt is a bare date (YYYY-MM-DD) and the test is valid through
+        // the end of that day, so compare calendar dates in Israel time.
+        const validDay = validUntil.slice(0, 10);
+        const todayIL = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jerusalem" });
+        const isValid = /^\d{4}-\d{2}-\d{2}$/.test(validDay) && validDay >= todayIL;
 
         const lines = [
           `# Test Status for ${rec.kinuy_mishari || rec.tozeret_nm} (${plate_number})`,
@@ -410,6 +540,7 @@ export function registerTools(server: McpServer): void {
               text: `Error: ${error instanceof Error ? error.message : String(error)}`,
             },
           ],
+          isError: true,
         };
       }
     }
@@ -422,8 +553,9 @@ export function registerTools(server: McpServer): void {
       title: "List Vehicle Manufacturers",
       description:
         "Discover vehicle manufacturer names in the Israeli registry. " +
-        "Fetches a sample of up to 500 vehicles and extracts unique manufacturer names. " +
-        "Optionally filter by a search term. Manufacturer names are in Hebrew. " +
+        "Fetches a sample of up to 5,000 vehicle records and extracts unique manufacturer names " +
+        "(stored as brand plus plant country, e.g. 'טויוטה יפן'). The list is a sample, not exhaustive. " +
+        "Optionally filter by a manufacturer word (e.g. 'טויוטה'). Manufacturer names are in Hebrew. " +
         "Use count_vehicles with a specific manufacturer to get exact counts.",
       inputSchema: ListManufacturersSchema,
       annotations: {
@@ -435,10 +567,11 @@ export function registerTools(server: McpServer): void {
     async ({ search }) => {
       try {
         // Fetch a sample to discover manufacturers
+        const term = search?.trim();
         const result = await datastoreSearch({
-          q: search,
+          q: term ? { tozeret_nm: term } : undefined,
           fields: "tozeret_nm",
-          limit: 500,
+          limit: 5000,
         });
 
         // Aggregate unique manufacturers from the sample
@@ -483,6 +616,7 @@ export function registerTools(server: McpServer): void {
               text: `Error: ${error instanceof Error ? error.message : String(error)}`,
             },
           ],
+          isError: true,
         };
       }
     }

@@ -1,0 +1,167 @@
+{
+  "schemaVersion": "1.0",
+  "claims": [
+    {
+      "claim_id": "exact-manufacturer-zero",
+      "claim": "An exact CKAN filters match on tozeret_nm='טויוטה' returns 0 records, because stored values include the plant country.",
+      "source_url": "https://data.gov.il/api/3/action/datastore_search?resource_id=053cea08-09bc-40ec-8f7a-156f0677aff3&filters={\"tozeret_nm\":\"טויוטה\"}&limit=0",
+      "raw_snippet": "\"total\": 0",
+      "fetched_at": "2026-11-29T18:49:08Z",
+      "appears_in": [
+        "src/tools.ts",
+        "README.md"
+      ]
+    },
+    {
+      "claim_id": "field-q-word-match",
+      "claim": "A field-specific q {\"tozeret_nm\":\"טויוטה\"} returns 581,811 records whose tozeret_nm is e.g. 'טויוטה תאילנד' (whole-word match).",
+      "source_url": "https://data.gov.il/api/3/action/datastore_search?resource_id=053cea08-09bc-40ec-8f7a-156f0677aff3&q={\"tozeret_nm\":\"טויוטה\"}&limit=2&fields=tozeret_nm,kinuy_mishari",
+      "raw_snippet": "\"tozeret_nm\":\"טויוטה תאילנד\",\"kinuy_mishari\":\"HILUX VIGO\"",
+      "fetched_at": "2026-11-29T18:49:08Z",
+      "appears_in": [
+        "src/tools.ts",
+        "src/client.ts",
+        "README.md"
+      ]
+    },
+    {
+      "claim_id": "field-q-total",
+      "claim": "Field-specific q on tozeret_nm='טויוטה' totals 581811.",
+      "source_url": "https://data.gov.il/api/3/action/datastore_search?resource_id=053cea08-09bc-40ec-8f7a-156f0677aff3&q={\"tozeret_nm\":\"טויוטה\"}&limit=2&fields=tozeret_nm,kinuy_mishari",
+      "raw_snippet": "\"total\": 581811",
+      "fetched_at": "2026-11-29T18:49:08Z",
+      "appears_in": [
+        "src/tools.ts"
+      ]
+    },
+    {
+      "claim_id": "q-no-partial-word",
+      "claim": "Plain q does not match partial words: q {\"tozeret_nm\":\"טויו\"} returns 0.",
+      "source_url": "https://data.gov.il/api/3/action/datastore_search?resource_id=053cea08-09bc-40ec-8f7a-156f0677aff3&q={\"tozeret_nm\":\"טויו\"}&limit=0",
+      "raw_snippet": "\"total\": 0",
+      "fetched_at": "2026-11-29T18:49:08Z",
+      "appears_in": [
+        "README.md"
+      ]
+    },
+    {
+      "claim_id": "sql-endpoint-blocked",
+      "claim": "datastore_search_sql is not usable on data.gov.il: it returns an HTML maintenance page instead of JSON, so ILIKE queries are not an option.",
+      "source_url": "https://data.gov.il/api/3/action/datastore_search_sql?sql=SELECT%20COUNT(*)%20FROM%20%22053cea08-09bc-40ec-8f7a-156f0677aff3%22",
+      "raw_snippet": "https://maintenance.gov.il/css/style.css",
+      "fetched_at": "2026-11-29T18:49:08Z",
+      "appears_in": [
+        "src/tools.ts"
+      ]
+    },
+    {
+      "claim_id": "fuel-exact-electric",
+      "claim": "Exact fuel filter sug_delek_nm='חשמל' returns 253159 (fully electric).",
+      "source_url": "https://data.gov.il/api/3/action/datastore_search?resource_id=053cea08-09bc-40ec-8f7a-156f0677aff3&filters={\"sug_delek_nm\":\"חשמל\"}&limit=0",
+      "raw_snippet": "\"total\": 253159",
+      "fetched_at": "2026-11-29T18:49:08Z",
+      "appears_in": [
+        "src/tools.ts",
+        "README.md"
+      ]
+    },
+    {
+      "claim_id": "fuel-word-widens",
+      "claim": "A word match on sug_delek_nm='חשמל' returns 426184, because it also matches hybrids, so fuel stays exact.",
+      "source_url": "https://data.gov.il/api/3/action/datastore_search?resource_id=053cea08-09bc-40ec-8f7a-156f0677aff3&q={\"sug_delek_nm\":\"חשמל\"}&limit=0",
+      "raw_snippet": "\"total\": 426184",
+      "fetched_at": "2026-11-29T18:49:08Z",
+      "appears_in": [
+        "src/tools.ts",
+        "README.md"
+      ]
+    },
+    {
+      "claim_id": "fuel-hybrid-value",
+      "claim": "'חשמל/בנזין' is a stored sug_delek_nm value.",
+      "source_url": "https://data.gov.il/api/3/action/datastore_search?resource_id=053cea08-09bc-40ec-8f7a-156f0677aff3&filters={\"sug_delek_nm\":\"חשמל/בנזין\"}&limit=1&fields=sug_delek_nm",
+      "raw_snippet": "\"sug_delek_nm\":\"חשמל/בנזין\"",
+      "fetched_at": "2026-11-29T18:49:08Z",
+      "appears_in": [
+        "src/tools.ts",
+        "README.md"
+      ]
+    },
+    {
+      "claim_id": "ownership-rental",
+      "claim": "'השכרה' is a stored baalut value.",
+      "source_url": "https://data.gov.il/api/3/action/datastore_search?resource_id=053cea08-09bc-40ec-8f7a-156f0677aff3&filters={\"baalut\":\"השכרה\"}&limit=1&fields=baalut",
+      "raw_snippet": "\"baalut\":\"השכרה\"",
+      "fetched_at": "2026-11-29T18:49:08Z",
+      "appears_in": [
+        "src/tools.ts",
+        "README.md"
+      ]
+    },
+    {
+      "claim_id": "ownership-leasing",
+      "claim": "'ליסינג' is a stored baalut value.",
+      "source_url": "https://data.gov.il/api/3/action/datastore_search?resource_id=053cea08-09bc-40ec-8f7a-156f0677aff3&filters={\"baalut\":\"ליסינג\"}&limit=1&fields=baalut",
+      "raw_snippet": "\"baalut\":\"ליסינג\"",
+      "fetched_at": "2026-11-29T18:49:08Z",
+      "appears_in": [
+        "src/tools.ts",
+        "README.md"
+      ]
+    },
+    {
+      "claim_id": "color-exact-white-zero",
+      "claim": "Exact color filter tzeva_rechev='לבן' returns 0 (the tool's own example).",
+      "source_url": "https://data.gov.il/api/3/action/datastore_search?resource_id=053cea08-09bc-40ec-8f7a-156f0677aff3&filters={\"tzeva_rechev\":\"לבן\"}&limit=0",
+      "raw_snippet": "\"total\": 0",
+      "fetched_at": "2026-11-29T18:49:08Z",
+      "appears_in": [
+        "src/tools.ts",
+        "README.md"
+      ]
+    },
+    {
+      "claim_id": "color-word-white",
+      "claim": "Word match on tzeva_rechev='לבן' matches 'שנהב לבן'.",
+      "source_url": "https://data.gov.il/api/3/action/datastore_search?resource_id=053cea08-09bc-40ec-8f7a-156f0677aff3&q={\"tzeva_rechev\":\"לבן\"}&limit=1&fields=tzeva_rechev",
+      "raw_snippet": "\"tzeva_rechev\":\"שנהב לבן\"",
+      "fetched_at": "2026-11-29T18:49:08Z",
+      "appears_in": [
+        "src/tools.ts",
+        "README.md"
+      ]
+    },
+    {
+      "claim_id": "api-base",
+      "claim": "The CKAN action API base is https://data.gov.il/api/3/action (data.gov.il), echoed in the help field of every datastore_search response.",
+      "source_url": "https://data.gov.il/api/3/action/datastore_search?resource_id=053cea08-09bc-40ec-8f7a-156f0677aff3&limit=0",
+      "raw_snippet": "\"help\": \"https://data.gov.il/api/3/action/help_show?name=datastore_search\"",
+      "fetched_at": "2026-11-29T18:49:08Z",
+      "appears_in": [
+        "src/client.ts",
+        "README.md"
+      ]
+    },
+    {
+      "claim_id": "dataset-package",
+      "claim": "Package private-and-commercial-vehicles exists on data.gov.il and contains resource 053cea08-09bc-40ec-8f7a-156f0677aff3.",
+      "source_url": "https://data.gov.il/api/3/action/package_show?id=private-and-commercial-vehicles",
+      "raw_snippet": "\"name\": \"private-and-commercial-vehicles\"",
+      "fetched_at": "2026-11-29T18:52:00Z",
+      "appears_in": [
+        "README.md",
+        "src/client.ts"
+      ]
+    },
+    {
+      "claim_id": "dataset-resource",
+      "claim": "The vehicles resource id used by the server is listed in the package.",
+      "source_url": "https://data.gov.il/api/3/action/package_show?id=private-and-commercial-vehicles",
+      "raw_snippet": "053cea08-09bc-40ec-8f7a-156f0677aff3",
+      "fetched_at": "2026-11-29T18:52:00Z",
+      "appears_in": [
+        "src/client.ts"
+      ]
+    }
+  ]
+}

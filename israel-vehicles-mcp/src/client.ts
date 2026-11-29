@@ -11,7 +11,12 @@ let lastRequestTime = 0;
 
 interface DataStoreSearchParams {
   filters?: Record<string, unknown>;
-  q?: string;
+  /**
+   * Full-text query. A string searches all fields; an object such as
+   * {"tozeret_nm": "טויוטה"} searches only the named fields (whole-word match,
+   * all words must appear, case-insensitive, fields ANDed together).
+   */
+  q?: string | Record<string, string>;
   limit?: number;
   offset?: number;
   sort?: string;
@@ -54,7 +59,10 @@ export async function datastoreSearch(
     url.searchParams.set("filters", JSON.stringify(params.filters));
   }
   if (params.q !== undefined) {
-    url.searchParams.set("q", params.q);
+    url.searchParams.set(
+      "q",
+      typeof params.q === "string" ? params.q : JSON.stringify(params.q)
+    );
   }
   if (params.limit !== undefined) {
     url.searchParams.set("limit", String(params.limit));

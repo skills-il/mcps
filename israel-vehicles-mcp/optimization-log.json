@@ -1,0 +1,21 @@
+{
+  "cycles": [
+    {
+      "version": "1.1.0",
+      "date": "2026-11-29",
+      "lessons": [
+        "Bug fixed: manufacturer used exact CKAN filters, but tozeret_nm stores brand plus plant country ('טויוטה יפן'), so the documented example 'טויוטה' returned 0. Now a field-specific full-text q ({\"tozeret_nm\": ...}), whole-word and case-insensitive: 'טויוטה' returns 581,811.",
+        "Same bug on color: exact 'לבן' (the tool's own example) returned 0; white is stored as 'שנהב לבן'. Color and commercial_name now use the same word match.",
+        "Deliberately kept fuel_type, ownership and year exact: a word match on 'חשמל' returns 426,184 instead of 253,159 because it also matches 'חשמל/בנזין' hybrids. Valid values are now listed in the param descriptions.",
+        "Added exact_match param (search_by_model, count_vehicles) for the old exact semantics, hence the minor bump.",
+        "datastore_search_sql (ILIKE) is not usable on data.gov.il: it returns an HTML maintenance page. Plain q does not match partial words ('טויו' returns 0). plain=false with ':*' prefix works but takes raw tsquery syntax, so it was not exposed to user input.",
+        "datastore_search distinct=true is unreliable on this resource (reported total 316 distinct manufacturers but pages returned only 81, and with q it skipped variants), so list_manufacturers still samples records (now 5,000, field-specific q when search is given).",
+        "Manufacturer values are truncated at about 14 characters ('יונדאי ד. קורי'), so a full country word like 'קוריאה' will not match. Documented in README.",
+        "README fixes: removed nonexistent get_vehicle_stats tool, added count_vehicles, removed duplicate Installation block with the wrong npm name (israel-vehicles-mcp) and the wrong from-source path, replaced the 404 dataset link with the package_show metadata URL.",
+        "Server version in src/index.ts was 1.0.0 vs package 1.0.1; both now 1.1.0. Catch blocks and the no-filter error now return isError: true. SDK bumped to ^1.12.1.",
+        "Deferred: get_test_status treats a missing/unparseable tokef_dt as EXPIRED; could say UNKNOWN instead.",
+        "Deferred: no npm test script in this package."
+      ]
+    }
+  ]
+}
