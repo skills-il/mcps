@@ -80,14 +80,18 @@ function featureCoords(
 function sortByDistance(
   features: ArcGISFeature[],
   lon: number,
-  lat: number
+  lat: number,
+  maxKm?: number
 ): (ArcGISFeature & { _distKm: number })[] {
+  // The ArcGIS query uses a square bbox; drop corner hits beyond the radius.
+  // Features without usable coordinates (Infinity) are kept, sorted last.
   return features
     .map((f) => {
       const coords = featureCoords(f);
       const distKm = coords ? haversineKm(lon, lat, coords.lon, coords.lat) : Infinity;
       return { ...f, _distKm: distKm };
     })
+    .filter((f) => maxKm === undefined || !Number.isFinite(f._distKm) || f._distKm <= maxKm)
     .sort((a, b) => a._distKm - b._distKm);
 }
 
@@ -140,7 +144,7 @@ export async function findParking(input: FindParkingInput): Promise<string> {
     return `No parking lots found within ${radius_km}km of (${latitude}, ${longitude}).`;
   }
 
-  const sorted = sortByDistance(all, longitude, latitude).slice(0, limit);
+  const sorted = sortByDistance(all, longitude, latitude, radius_km).slice(0, limit);
 
   const lines: string[] = [
     `Parking lots near (${latitude.toFixed(4)}, ${longitude.toFixed(4)}) within ${radius_km}km:`,
@@ -217,8 +221,11 @@ export async function getBikeStations(
     bbox,
     outFields: [
       "Shem_tachana", "Teur_tachana", "free_bikes", "free_bikesE",
-      "free_amudim", "free_amudimE", "shabat", "lon", "lat",
+      "free_amudim", "free_amudimE", "shabat", "date_import",
     ],
+    // Layer 835 has no lon/lat attribute columns; coordinates come from the
+    // point geometry (queryLayer always sends returnGeometry=true, outSR=4326).
+    returnGeometry: true,
     resultRecordCount: 50,
   });
 
@@ -226,7 +233,7 @@ export async function getBikeStations(
     return `No Tel-O-Fun bike stations found within ${radius_km}km of (${latitude}, ${longitude}).`;
   }
 
-  const sorted = sortByDistance(features, longitude, latitude).slice(0, limit);
+  const sorted = sortByDistance(features, longitude, latitude, radius_km).slice(0, limit);
 
   const lines: string[] = [
     `Tel-O-Fun bike stations near (${latitude.toFixed(4)}, ${longitude.toFixed(4)}) within ${radius_km}km:`,
@@ -267,7 +274,9 @@ export async function getBikeStations(
       lines.push(`    Free e-bike docks: ${freeDocksE}`);
     }
 
-    if (shabbat) lines.push(`    Shabbat operation: ${shabbat}`);
+    if (shabbat) lines.push(`    Shabbat field (raw): ${shabbat}`);
+    const updated = attr(station, "date_import");
+    if (updated) lines.push(`    Data updated: ${updated}`);
 
     const coords = featureCoords(station);
     if (coords) {
@@ -332,7 +341,8 @@ export async function getRoadClosures(
     return `No road works or closures found within ${radius_km}km of (${latitude}, ${longitude}).`;
   }
 
-  const limited = all.slice(0, limit);
+  // Merge line and point works and rank by distance, so point works are not crowded out.
+  const limited = sortByDistance(all, longitude, latitude, radius_km).slice(0, limit);
 
   const lines: string[] = [
     `Road works and closures near (${latitude.toFixed(4)}, ${longitude.toFixed(4)}) within ${radius_km}km:`,
@@ -471,13 +481,13 @@ const SERVICE_CONFIGS: Record<string, ServiceConfig> = {
     layerId: LAYERS.PARKS,
     nameField: "shem_gan",
     addressFields: [],
-    extraFields: ["sug_gan", "shetach_gan", "sw_nagish"],
+    extraFields: ["sug_gan", "shem_gan_tazuga", "ms_area", "sw_nagish"],
     formatExtra: (f) => {
       const lines: string[] = [];
-      const type = attr(f, "sug_gan");
+      const type = attr(f, "shem_gan_tazuga") || attr(f, "sug_gan");
       if (type) lines.push(`    Type: ${type}`);
-      const area = attr(f, "shetach_gan");
-      if (area && area !== "0") lines.push(`    Area: ${area} sqm`);
+      const area = attr(f, "ms_area");
+      if (area && area !== "0") lines.push(`    Area: ${Math.round(Number(area))} sqm`);
       const accessible = attr(f, "sw_nagish");
       if (accessible === "1") lines.push(`    Accessible: Yes`);
       return lines;
@@ -535,43 +545,56 @@ const SERVICE_CONFIGS: Record<string, ServiceConfig> = {
   },
   playground: {
     layerId: LAYERS.PLAYGROUNDS,
-    nameField: "shem",
-    addressFields: ["shem_rechov", "ms_bait"],
-    extraFields: ["sug", "sw_nagish"],
+    nameField: "shem_atar",
+    addressFields: ["address"],
+    extraFields: ["shem_sug_atar", "num_mitkanim", "negishut", "misc"],
     formatExtra: (f) => {
       const lines: string[] = [];
-      const type = attr(f, "sug");
+      const type = attr(f, "shem_sug_atar");
       if (type) lines.push(`    Type: ${type}`);
-      const accessible = attr(f, "sw_nagish");
+      const count = attr(f, "num_mitkanim");
+      if (count && count !== "0") lines.push(`    Play installations: ${count}`);
+      const accessible = attr(f, "negishut");
       if (accessible === "1") lines.push(`    Accessible: Yes`);
+      const misc = attr(f, "misc");
+      if (misc) lines.push(`    Equipment: ${misc}`);
       return lines;
     },
   },
   medical: {
     layerId: LAYERS.MEDICAL,
-    nameField: "shem",
+    nameField: "shem_mosad",
     addressFields: ["shem_rechov", "ms_bait"],
-    extraFields: ["ms_telephone", "t_sug"],
+    extraFields: ["ms_telephone", "t_sug_mosad", "t_baalut", "ms_mitot", "t_cherum"],
     formatExtra: (f) => {
       const lines: string[] = [];
       const phone = attr(f, "ms_telephone");
       if (phone) lines.push(`    Phone: ${phone}`);
-      const type = attr(f, "t_sug");
+      const type = attr(f, "t_sug_mosad");
       if (type) lines.push(`    Type: ${type}`);
+      const owner = attr(f, "t_baalut");
+      if (owner) lines.push(`    Ownership: ${owner}`);
+      const beds = attr(f, "ms_mitot");
+      if (beds && beds !== "0") lines.push(`    Beds: ${beds}`);
+      const emergency = attr(f, "t_cherum");
+      if (emergency) lines.push(`    Emergency status: ${emergency}`);
       return lines;
     },
   },
   health_clinic: {
     layerId: LAYERS.HEALTH_CLINICS,
     nameField: "shem",
-    addressFields: ["shem_rechov", "ms_bait"],
-    extraFields: ["ms_telephone", "shem_kupat_holim"],
+    // shem_rechov in layer 563 already includes the house number (e.g. "בלפור 10").
+    addressFields: ["shem_rechov"],
+    extraFields: ["ms_telephone", "t_kupa", "is_open"],
     formatExtra: (f) => {
       const lines: string[] = [];
       const phone = attr(f, "ms_telephone");
       if (phone) lines.push(`    Phone: ${phone}`);
-      const hmo = attr(f, "shem_kupat_holim");
+      const hmo = attr(f, "t_kupa");
       if (hmo) lines.push(`    HMO: ${hmo}`);
+      const open = attr(f, "is_open");
+      if (open) lines.push(`    Open: ${open}`);
       return lines;
     },
   },
@@ -601,7 +624,7 @@ export async function findNearbyServices(
     return `No ${service_type.replace(/_/g, " ")} services found within ${radius_km}km of (${latitude}, ${longitude}).`;
   }
 
-  const sorted = sortByDistance(features, longitude, latitude).slice(0, limit);
+  const sorted = sortByDistance(features, longitude, latitude, radius_km).slice(0, limit);
 
   const label = service_type.replace(/_/g, " ");
   const lines: string[] = [
@@ -681,7 +704,7 @@ export async function getCityEvents(
     return `No cultural venues or event locations found within ${radius_km}km of (${latitude}, ${longitude}).`;
   }
 
-  const sorted = sortByDistance(venues, longitude, latitude).slice(0, limit);
+  const sorted = sortByDistance(venues, longitude, latitude, radius_km).slice(0, limit);
 
   const lines: string[] = [
     `Cultural venues and event locations near (${latitude.toFixed(4)}, ${longitude.toFixed(4)}) within ${radius_km}km:`,

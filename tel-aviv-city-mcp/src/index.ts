@@ -28,7 +28,7 @@ import {
 
 const server = new McpServer({
   name: "tel-aviv-city-mcp",
-  version: "1.0.0",
+  version: "1.0.2",
 });
 
 // Shared annotations: all tools are read-only queries against a public API.

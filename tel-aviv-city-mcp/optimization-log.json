@@ -1,0 +1,21 @@
+{
+  "cycles": [
+    {
+      "version": "1.0.2",
+      "date": "2026-11-29",
+      "lessons": [
+        "get_bike_stations broke because layer 835 dropped the lon/lat attribute columns and ArcGIS returns 400 for any unknown outField. Coordinates now come only from geometry (returnGeometry=true, outSR=4326).",
+        "Same drift hit four find_nearby_services types that the smoke test did not exercise: park (shetach_gan -> ms_area, type label shem_gan_tazuga), playground (whole schema renamed: shem_atar, address, shem_sug_atar, num_mitkanim, negishut, misc), medical (shem -> shem_mosad, t_sug -> t_sug_mosad) and health_clinic (shem_kupat_holim -> t_kupa). All four were returning ArcGIS 400.",
+        "Lesson: diff every outFields list against layer ?f=json on each update; one missing field fails the whole query, not just that field.",
+        "Layer 563 shem_rechov already contains the house number, so ms_bait is no longer appended (it printed 'בלפור 10 10').",
+        "Bike station output now includes the layer date_import timestamp so users can see data freshness. The shabat field only ever holds '0' and has no documented meaning, so it is shown raw instead of interpreted.",
+        "Deferred: each query fetches only 50 features in the bbox before distance sorting, so in dense areas with a large radius the nearest feature can be missed (documented in README). Fix by ordering server-side or paging.",
+        "Deferred: park sug_gan is a numeric code with no domain in the layer; only the shem_gan_tazuga label is shown.",
+        "Deferred: phone numbers in layers 565/563/564 lack the 03 area code upstream; shown as-is.",
+        "Server version in src/index.ts is still hardcoded (now 1.0.2, matching package.json).",
+        "Review deferred: every layer query uses resultRecordCount 50 with no orderByFields, then sorts locally, so in dense areas the nearest feature can be missing. Page with resultOffset or have ArcGIS sort by distance.",
+        "Fixed in review: square bbox corners beyond radius_km are now dropped; road works lines and points are merged and ranked by distance. If all bbox hits fall in the corners the header prints with no rows."
+      ]
+    }
+  ]
+}

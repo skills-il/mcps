@@ -78,9 +78,9 @@ Find municipal services near a location. Supports multiple service types with ty
 - `park` - Public parks and green spaces with area and accessibility
 - `community_center` - Community centers with type, website, senior-friendliness
 - `culture` - Cultural institutions (museums, theaters, galleries) with domain and contact
-- `playground` - Playgrounds with type and accessibility
-- `medical` - Medical institutions with phone and type
-- `health_clinic` - HMO clinics (Kupot Holim) with phone and HMO name
+- `playground` - Playgrounds with site type, address, number of play installations, equipment list, and accessibility
+- `medical` - Medical institutions (hospitals, clinics, geriatric care) with phone, type, ownership, bed count, and emergency status
+- `health_clinic` - HMO clinics (Kupot Holim) with phone, HMO name, and open status
 
 **Parameters:**
 - `longitude` (number, required) - WGS-84 longitude
@@ -164,7 +164,9 @@ The client enforces a minimum 200ms interval between requests to avoid overloadi
 
 - Location names and addresses are returned in Hebrew (as stored in the municipal database)
 - The Tel Aviv ArcGIS coordinate system is Israel Transverse Mercator (ITM, EPSG:2039); the server requests output in WGS-84 for compatibility
-- Bike availability data may show -1 when real-time data is temporarily unavailable
+- Bike availability data may show -1 when real-time data is temporarily unavailable. Each station shows the layer's own update timestamp (`date_import`)
+- Station and service coordinates come from the feature geometry (requested in WGS-84), not from attribute columns, so a layer dropping lon/lat columns does not break the tools
+- Each query fetches up to 50 features inside the search box and then sorts them by distance, so in dense areas with a large radius the very nearest feature may be outside those 50; use a smaller radius for best results
 - Parking status data from Ahuzot HaHof may not always reflect real-time occupancy
 
 ## License

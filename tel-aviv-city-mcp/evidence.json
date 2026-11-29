@@ -1,0 +1,100 @@
+{
+  "schemaVersion": "1.0",
+  "claims": [
+    {
+      "claim_id": "layer835-fields",
+      "claim": "ArcGIS layer 835 (Tel-O-Fun stations) has no lon/lat attribute columns; its fields end with shabat, UniqueId, guid, date_import, SHAPE.",
+      "source_url": "https://gisn.tel-aviv.gov.il/arcgis/rest/services/IView2/MapServer/835?f=json",
+      "raw_snippet": "{\"name\":\"shabat\",\"type\":\"esriFieldTypeString\",\"alias\":\"shabat\",\"length\":50,\"domain\":null},{\"name\":\"UniqueId\",\"type\":\"esriFieldTypeString\",\"alias\":\"UniqueId\",\"length\":50,\"domain\":null},{\"name\":\"guid\",\"type\":\"esriFieldTypeString\",\"alias\":\"guid\",\"length\":50,\"domain\":null},{\"name\":\"date_import\",\"type\":\"esriFieldTypeString\",\"alias\":\"תאריך עדכון\",\"length\":255,\"domain\":null},{\"name\":\"SHAPE\",\"type\":\"esriFieldTypeGeometry\",\"alias\":\"צורה\",\"domain\":null}",
+      "fetched_at": "2026-11-29T19:00:00Z",
+      "appears_in": [
+        "src/tools.ts",
+        "README.md"
+      ]
+    },
+    {
+      "claim_id": "layer835-lonlat-400",
+      "claim": "Requesting outFields lon,lat from layer 835 fails with ArcGIS error 400.",
+      "source_url": "https://gisn.tel-aviv.gov.il/arcgis/rest/services/IView2/MapServer/835/query?where=1%3D1&outFields=Shem_tachana,lon,lat&geometry=34.76,32.06,34.80,32.09&geometryType=esriGeometryEnvelope&inSR=4326&outSR=4326&f=json&resultRecordCount=2",
+      "raw_snippet": "{\"error\":{\"code\":400,\"message\":\"Failed to execute query.\"",
+      "fetched_at": "2026-11-29T19:00:00Z",
+      "appears_in": [
+        "src/tools.ts"
+      ]
+    },
+    {
+      "claim_id": "layer835-geometry-4326",
+      "claim": "Layer 835 returns point geometry x/y in WGS-84 when outSR=4326, plus a date_import update timestamp.",
+      "source_url": "https://gisn.tel-aviv.gov.il/arcgis/rest/services/IView2/MapServer/835/query?where=1%3D1&outFields=Shem_tachana,date_import&geometry=34.78,32.08,34.79,32.09&geometryType=esriGeometryEnvelope&inSR=4326&outSR=4326&f=json&resultRecordCount=1&returnGeometry=true",
+      "raw_snippet": "\"spatialReference\":{\"wkid\":4326,\"latestWkid\":4326},\"fields\":[{\"name\":\"Shem_tachana\",\"type\":\"esriFieldTypeString\",\"alias\":\"שם תחנה\",\"length\":255},{\"name\":\"date_import\",\"type\":\"esriFieldTypeString\",\"alias\":\"תאריך עדכון\",\"length\":255}],\"features\":[{\"attributes\":{\"Shem_tachana\":\"אבן גבירול 106 -בית הדואר\",\"date_import\":\"29/11/2026 20:53:07\"},\"geometry\":{\"x\":34.781689968937606,\"y\":32.084073990490538}",
+      "fetched_at": "2026-11-29T19:00:00Z",
+      "appears_in": [
+        "src/tools.ts",
+        "README.md"
+      ]
+    },
+    {
+      "claim_id": "layer551-fields",
+      "claim": "Park layer 551 has ms_area (area) and shem_gan_tazuga (type label); shetach_gan no longer exists.",
+      "source_url": "https://gisn.tel-aviv.gov.il/arcgis/rest/services/IView2/MapServer/551?f=json",
+      "raw_snippet": "{\"name\":\"shem_gan_tazuga\",\"type\":\"esriFieldTypeString\",\"alias\":\"סוג\",\"length\":255,\"domain\":null},{\"name\":\"sw_nagish\",\"type\":\"esriFieldTypeSmallInteger\",\"alias\":\"נגישות\",\"domain\":null},{\"name\":\"date_import\",\"type\":\"esriFieldTypeString\",\"alias\":\"תאריך טעינה\",\"length\":255,\"domain\":null},{\"name\":\"ms_area\",\"type\":\"esriFieldTypeDouble\",\"alias\":\"שטח\",\"domain\":null}",
+      "fetched_at": "2026-11-29T19:00:00Z",
+      "appears_in": [
+        "src/tools.ts"
+      ]
+    },
+    {
+      "claim_id": "layer696-fields",
+      "claim": "Playground layer 696 fields are shem_atar, shem_sug_atar, address, num_mitkanim, negishut, misc (no shem/shem_rechov/sug/sw_nagish).",
+      "source_url": "https://gisn.tel-aviv.gov.il/arcgis/rest/services/IView2/MapServer/696?f=json",
+      "raw_snippet": "{\"name\":\"shem_atar\",\"type\":\"esriFieldTypeString\",\"alias\":\"שם אתר\",\"length\":255,\"domain\":null},{\"name\":\"sug_atar\",\"type\":\"esriFieldTypeInteger\",\"alias\":\"קוד סוג אתר\",\"domain\":null},{\"name\":\"shem_sug_atar\",\"type\":\"esriFieldTypeString\",\"alias\":\"סוג אתר\",\"length\":255,\"domain\":null},{\"name\":\"address\",\"type\":\"esriFieldTypeString\",\"alias\":\"כתובת\",\"length\":255,\"domain\":null},{\"name\":\"num_mitkanim\",\"type\":\"esriFieldTypeInteger\",\"alias\":\"מספר מתקנים\",\"domain\":null},{\"name\":\"negishut\",\"type\":\"esriFieldTypeInteger\",\"alias\":\"נגישות\",\"domain\":null},{\"name\":\"misc\",\"type\":\"esriFieldTypeString\",\"alias\":\"שונות\",\"length\":255,\"domain\":null}",
+      "fetched_at": "2026-11-29T19:00:00Z",
+      "appears_in": [
+        "src/tools.ts",
+        "README.md"
+      ]
+    },
+    {
+      "claim_id": "layer565-fields",
+      "claim": "Medical layer 565 uses shem_mosad, t_sug_mosad, t_baalut, ms_mitot, t_cherum (no shem / t_sug).",
+      "source_url": "https://gisn.tel-aviv.gov.il/arcgis/rest/services/IView2/MapServer/565?f=json",
+      "raw_snippet": "{\"name\":\"shem_rechov\",\"type\":\"esriFieldTypeString\",\"alias\":\"שם רחוב\",\"length\":255,\"domain\":null},{\"name\":\"shem_mosad\",\"type\":\"esriFieldTypeString\",\"alias\":\"שם מוסד\",\"length\":255,\"domain\":null},{\"name\":\"t_sug_mosad\",\"type\":\"esriFieldTypeString\",\"alias\":\"תיאור סוג\",\"length\":255,\"domain\":null},{\"name\":\"t_baalut\",\"type\":\"esriFieldTypeString\",\"alias\":\"תיאור בעלות\",\"length\":255,\"domain\":null},{\"name\":\"ms_mitot\",\"type\":\"esriFieldTypeInteger\",\"alias\":\"מספר מיטות\",\"domain\":null},{\"name\":\"ms_telephone\",\"type\":\"esriFieldTypeInteger\",\"alias\":\"מספר טלפון\",\"domain\":null},{\"name\":\"t_cherum\",\"type\":\"esriFieldTypeString\",\"alias\":\"תיאור פעיל חירום\",\"length\":255,\"domain\":null}",
+      "fetched_at": "2026-11-29T19:00:00Z",
+      "appears_in": [
+        "src/tools.ts",
+        "README.md"
+      ]
+    },
+    {
+      "claim_id": "layer563-fields",
+      "claim": "Health clinic layer 563 stores the HMO name in t_kupa (no shem_kupat_holim) and has is_open.",
+      "source_url": "https://gisn.tel-aviv.gov.il/arcgis/rest/services/IView2/MapServer/563?f=json",
+      "raw_snippet": "{\"name\":\"shem\",\"type\":\"esriFieldTypeString\",\"alias\":\"שם קופה\",\"length\":255,\"domain\":null},{\"name\":\"t_kupa\",\"type\":\"esriFieldTypeString\",\"alias\":\"תאור קופה\",\"length\":255,\"domain\":null},{\"name\":\"ms_telephone\",\"type\":\"esriFieldTypeString\",\"alias\":\"מספר טלפון\",\"length\":255,\"domain\":null},{\"name\":\"t_miklat\",\"type\":\"esriFieldTypeString\",\"alias\":\"תאור מקלט\",\"length\":255,\"domain\":null},{\"name\":\"t_g_miklat\",\"type\":\"esriFieldTypeString\",\"alias\":\"תאור גודל מקלט\",\"length\":255,\"domain\":null},{\"name\":\"t_mmd\",\"type\":\"esriFieldTypeString\",\"alias\":\"תאור ממד\",\"length\":255,\"domain\":null},{\"name\":\"t_b_mirkahat\",\"type\":\"esriFieldTypeString\",\"alias\":\"תאור בית מרקחת\",\"length\":255,\"domain\":null},{\"name\":\"t_herum\",\"type\":\"esriFieldTypeString\",\"alias\":\"תאור פעילות בחירום\",\"length\":255,\"domain\":null},{\"name\":\"is_open\",\"type\":\"esriFieldTypeString\",\"alias\":\"האם פתוח\",\"length\":255,\"domain\":null}",
+      "fetched_at": "2026-11-29T19:00:00Z",
+      "appears_in": [
+        "src/tools.ts",
+        "README.md"
+      ]
+    },
+    {
+      "claim_id": "arcgis-mapserver",
+      "claim": "The IView2 MapServer root used as BASE_URL is live.",
+      "source_url": "https://gisn.tel-aviv.gov.il/arcgis/rest/services/IView2/MapServer",
+      "raw_snippet": "<title>IView2 (MapServer)</title>",
+      "fetched_at": "2026-11-29T19:00:00Z",
+      "appears_in": [
+        "src/client.ts"
+      ]
+    },
+    {
+      "claim_id": "arcgis-base",
+      "claim": "Tel Aviv IView2 MapServer base URL serving the layers used.",
+      "source_url": "https://gisn.tel-aviv.gov.il/arcgis/rest/services/IView2/MapServer/835?f=json",
+      "raw_snippet": "\"name\":\"תחנות תל-אופן\",\"type\":\"Feature Layer\"",
+      "fetched_at": "2026-11-29T19:00:00Z",
+      "appears_in": [
+        "src/client.ts"
+      ]
+    }
+  ]
+}
