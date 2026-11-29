@@ -28,12 +28,14 @@ export const RESOURCE_IDS = {
 export type QualityMetric = keyof typeof RESOURCE_IDS.quality;
 
 /**
- * Thrown when a data.gov.il resource returns an authorization failure.
+ * Thrown when a data.gov.il resource returns an authorization failure or 404.
  *
  * The community mental-health-clinics directory (RESOURCE_IDS.clinics, package
- * "mentalhealthclinics") was WITHDRAWN by the Ministry of Health: as of 2026
- * both the resource and its whole package return HTTP 403 "גישה נדחתה" /
- * Authorization Error. Its waiting-time data was current only as of Jan-Feb
+ * "mentalhealthclinics") was WITHDRAWN by the Ministry of Health. Earlier in
+ * 2026 both the resource and its whole package returned HTTP 403 "גישה נדחתה" /
+ * Authorization Error; as of 2026-11-29 both return HTTP 404 (an HTML error
+ * page titled "שגיאה"), and no replacement dataset exists on data.gov.il
+ * (checked via package_search over every ministry-health package). Its waiting-time data was current only as of Jan-Feb
  * 2018, so it was stale. The five quality-metric resources remain public, so
  * get_quality_metrics is unaffected.
  *
@@ -129,17 +131,20 @@ export async function datastoreSearch(
 
   const response = await rateLimitedFetch(url.toString());
 
-  // A 403/401 means data.gov.il revoked public read on this resource. For the
-  // withdrawn clinics directory, explain it; for anything else, still make the
-  // withdrawal explicit rather than a bare status line.
-  if (response.status === 403 || response.status === 401) {
+  // A 401/403 means data.gov.il revoked public read on this resource, and a 404
+  // means the resource itself was deleted (data.gov.il answers an unknown
+  // resource_id with an HTML 404 page, not JSON). For the withdrawn clinics
+  // directory, explain it; for anything else, still make the withdrawal
+  // explicit rather than a bare status line.
+  if (response.status === 403 || response.status === 401 || response.status === 404) {
     if (params.resource_id === RESOURCE_IDS.clinics) {
       throw new ResourceUnavailableError(params.resource_id, CLINICS_WITHDRAWN_MESSAGE);
     }
     throw new ResourceUnavailableError(
       params.resource_id,
       `data.gov.il resource ${params.resource_id} is no longer publicly accessible ` +
-        `(HTTP ${response.status}). The dataset may have been withdrawn or restricted.`
+        `(HTTP ${response.status}${response.status === 404 ? " Not Found" : ""}). ` +
+        `The dataset may have been withdrawn or restricted.`
     );
   }
 

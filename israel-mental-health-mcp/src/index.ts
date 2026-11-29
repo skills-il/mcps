@@ -27,14 +27,24 @@ import {
 
 const server = new McpServer({
   name: "israel-mental-health-mcp",
-  version: "1.0.2",
+  version: "1.0.3",
 });
+
+// The Ministry of Health withdrew the clinics dataset from data.gov.il (HTTP 404
+// as of 2026-11-29, no replacement published). The four clinic tools stay
+// registered so they recover automatically if it is re-published, but their
+// descriptions say up front that they currently return a withdrawal notice.
+const CLINICS_UNAVAILABLE =
+  "CURRENTLY UNAVAILABLE: the Ministry of Health withdrew the clinics dataset from data.gov.il, " +
+  "so this tool returns an error (isError) explaining the withdrawal and pointing to the official " +
+  "list at https://www.gov.il/he/pages/mental-clinics . Prefer get_quality_metrics, which still works. ";
 
 // --- Tool Registration ---
 
 server.tool(
   "find_clinics",
-  "Search mental health clinics across Israel by city, HMO (kupat cholim), or target audience. " +
+  CLINICS_UNAVAILABLE +
+    "Search mental health clinics across Israel by city, HMO (kupat cholim), or target audience. " +
     "Returns clinic names, addresses, phone numbers, and wait times. " +
     "Data from the Israeli Ministry of Health via data.gov.il.",
   findClinicsSchema.shape,
@@ -55,7 +65,8 @@ server.tool(
 
 server.tool(
   "get_clinic_details",
-  "Get full details for a specific mental health clinic including all therapy types, " +
+  CLINICS_UNAVAILABLE +
+    "Get full details for a specific mental health clinic including all therapy types, " +
     "specializations, wait times, and ownership information. " +
     "Search by clinic name in Hebrew.",
   getClinicDetailsSchema.shape,
@@ -76,7 +87,8 @@ server.tool(
 
 server.tool(
   "find_by_therapy",
-  "Find mental health clinics offering a specific therapy type " +
+  CLINICS_UNAVAILABLE +
+    "Find mental health clinics offering a specific therapy type " +
     "(e.g. CBT, DBT, trauma therapy, psychodynamic). " +
     "Optionally filter by city.",
   findByTherapySchema.shape,
@@ -97,7 +109,8 @@ server.tool(
 
 server.tool(
   "find_by_specialization",
-  "Find mental health clinics specializing in a specific condition " +
+  CLINICS_UNAVAILABLE +
+    "Find mental health clinics specializing in a specific condition " +
     "(e.g. eating disorders, addictions, PTSD, anxiety, depression). " +
     "Optionally filter by city.",
   findBySpecializationSchema.shape,

@@ -1,0 +1,75 @@
+{
+  "schemaVersion": "1.0",
+  "claims": [
+    {
+      "claim_id": "ckan-datastore-endpoint",
+      "claim": "data.gov.il exposes the CKAN datastore_search action at https://data.gov.il/api/3/action/datastore_search (snippet is from a call to that endpoint with resource_id=3c678810-8079-457a-a923-67b7e7661cae&limit=1; the bare endpoint without params returns an HTML page).",
+      "source_url": "https://data.gov.il/api/3/action/datastore_search",
+      "raw_snippet": "{\"help\": \"https://data.gov.il/api/3/action/help_show?name=datastore_search\", \"success\": true",
+      "fetched_at": "2026-11-29T18:44:14Z",
+      "appears_in": [
+        "src/client.ts",
+        "README.md"
+      ]
+    },
+    {
+      "claim_id": "clinics-resource-404",
+      "claim": "The clinics resource f7a7b061-db5b-4e19-b1bf-2d7525af52ca now answers datastore_search with HTTP 404 and an HTML error page (not JSON), so 404 must be treated as withdrawn.",
+      "source_url": "https://data.gov.il/api/3/action/datastore_search?resource_id=f7a7b061-db5b-4e19-b1bf-2d7525af52ca&limit=1",
+      "raw_snippet": "<title>שגיאה</title>",
+      "fetched_at": "2026-11-29T18:44:14Z",
+      "appears_in": [
+        "src/client.ts",
+        "src/index.ts",
+        "README.md"
+      ]
+    },
+    {
+      "claim_id": "clinics-package-404",
+      "claim": "The package mentalhealthclinics also returns HTTP 404 (same HTML error page).",
+      "source_url": "https://data.gov.il/api/3/action/package_show?id=mentalhealthclinics",
+      "raw_snippet": "<title>שגיאה</title>",
+      "fetched_at": "2026-11-29T18:44:14Z",
+      "appears_in": [
+        "src/client.ts",
+        "README.md"
+      ]
+    },
+    {
+      "claim_id": "no-replacement-dataset",
+      "claim": "package_search for the clinics topic returns 6 packages, none of which is a community mental-health clinics directory (hostels, psychiatric hospitals, balancing homes, quality metrics, HIV, satisfaction survey). No replacement exists.",
+      "source_url": "https://data.gov.il/api/3/action/package_search?q=%D7%9E%D7%A8%D7%A4%D7%90%D7%95%D7%AA%20%D7%91%D7%A8%D7%99%D7%90%D7%95%D7%AA%20%D7%94%D7%A0%D7%A4%D7%A9&rows=30",
+      "raw_snippet": "\"name\": \"mental-health-institutions-emergency-health-unit\", \"notes\"",
+      "fetched_at": "2026-11-29T18:44:14Z",
+      "appears_in": [
+        "src/client.ts",
+        "src/index.ts",
+        "README.md"
+      ]
+    },
+    {
+      "claim_id": "quality-resource-live",
+      "claim": "The treatment_plan quality-metric resource 3c678810-8079-457a-a923-67b7e7661cae still answers datastore_search successfully, so get_quality_metrics keeps working.",
+      "source_url": "https://data.gov.il/api/3/action/datastore_search?resource_id=3c678810-8079-457a-a923-67b7e7661cae&limit=1",
+      "raw_snippet": "\"success\": true",
+      "fetched_at": "2026-11-29T18:44:14Z",
+      "appears_in": [
+        "src/client.ts",
+        "src/index.ts",
+        "README.md"
+      ]
+    },
+    {
+      "claim_id": "govil-clinics-page-live",
+      "claim": "The official Ministry of Health clinic list page referenced in the withdrawal message is live (rendered in a real browser; curl gets a Cloudflare 403). Page updated 23.07.2026.",
+      "source_url": "https://www.gov.il/he/pages/mental-clinics",
+      "raw_snippet": "רשימת מרפאות בריאות הנפש בקהילה",
+      "fetched_at": "2026-11-29T18:42:44Z",
+      "appears_in": [
+        "src/client.ts",
+        "src/index.ts",
+        "README.md"
+      ]
+    }
+  ]
+}

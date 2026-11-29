@@ -1,0 +1,17 @@
+{
+  "cycles": [
+    {
+      "version": "1.0.3",
+      "date": "2026-11-29",
+      "lessons": [
+        "The withdrawn clinics resource moved from HTTP 403 to HTTP 404 (HTML error page). The withdrawal path only matched 401/403, so users saw a bare '404 Not Found'. Now 404 also raises ResourceUnavailableError with the bilingual withdrawal message (isError: true).",
+        "Searched data.gov.il package_search (mental health, בריאות הנפש, מרפאות, clinics, psychiatric) and every ministry-health package: no replacement community-clinics dataset exists. Did not substitute the hostels or psychiatric-hospitals datasets: different shape, no therapy/specialization/HMO/wait-time fields.",
+        "The four clinic tool descriptions now start with CURRENTLY UNAVAILABLE so an agent prefers get_quality_metrics.",
+        "Deferred: consider removing the four clinic tools entirely (or replacing with a tool over psychiatric-hospitals-emergency-health-unit 23be69ef-4f35-4785-90c0-1d2fcab35586) in a minor release. Kept registered so they recover if MoH re-publishes.",
+        "Deferred: server version hardcoded in src/index.ts; README duplicates install sections.",
+        "gov.il pages are behind Cloudflare for curl; verify them in a real browser (Playwright).",
+        "Review deferred: get_quality_metrics returns the first 50 rows without the total or paging; resources hold 2,116 to 89,303 rows."
+      ]
+    }
+  ]
+}
