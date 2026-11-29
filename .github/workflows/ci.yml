@@ -84,9 +84,12 @@ jobs:
       skill_path: '.'
       lenient: true
       fail_on_severity: critical
+    # Must cover everything the called workflow requests, or the whole run
+    # fails at startup (upstream added actions: read in late 2026).
     permissions:
       security-events: write
       contents: read
+      actions: read
 
   # -----------------------------------------------------------------------
   # Snyk Agent Scan
