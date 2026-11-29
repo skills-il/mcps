@@ -251,7 +251,7 @@ Returns: Array of category names matching the prefix.`,
 
 function formatError(error: unknown): string {
   if (error instanceof Error) {
-    if (error.name === "AbortError") {
+    if (error.name === "AbortError" || error.name === "TimeoutError") {
       return "Error: Request timed out. The Kolzchut API may be temporarily unavailable. Try again.";
     }
     return `Error: ${error.message}`;

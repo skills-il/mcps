@@ -89,7 +89,17 @@ npx @modelcontextprotocol/inspector node dist/index.js
 
 ## Data Source
 
-All data comes from [kolzchut.org.il](https://www.kolzchut.org.il), maintained by the Kolzchut (All-Rights) non-profit organization. Content is licensed under CC BY-SA 3.0.
+All data comes from [kolzchut.org.il](https://www.kolzchut.org.il), maintained by the Kolzchut (All-Rights) non-profit organization. Content is licensed under Creative Commons BY-NC-SA 2.5 IL (as reported by the site's own API).
+
+The server calls the public MediaWiki API at `https://www.kolzchut.org.il/w/he/api.php`. No API key is needed.
+
+## Troubleshooting
+
+kolzchut.org.il is behind Cloudflare, which sometimes answers automated requests with a `403` challenge page. The server retries these (and `429` / `5xx` responses), making up to 3 attempts with a short backoff. If a tool still returns `blocked by the site's Cloudflare bot check`, wait a minute and try again.
+
+**Known limitation:** some networks are challenged on every request, and retrying does not help there. If that happens consistently, try the server from a different network. The articles themselves stay readable in a browser at [kolzchut.org.il](https://www.kolzchut.org.il).
+
+Article titles that are redirects (for example `אבטלה`) are followed automatically, so `kolzchut_get_article` returns the target article.
 
 ## License
 

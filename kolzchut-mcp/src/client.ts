@@ -1,10 +1,16 @@
 /**
  * Kolzchut MediaWiki API client.
- * Wraps the public API at https://www.kolzchut.org.il/w/api.php
+ * Wraps the public API at https://www.kolzchut.org.il/w/he/api.php
  */
 
-const API_BASE = "https://www.kolzchut.org.il/w/api.php";
+// The Hebrew wiki's API. The bare /w/api.php path returns an nginx 404.
+const API_BASE = "https://www.kolzchut.org.il/w/he/api.php";
+const USER_AGENT = "kolzchut-mcp-server/1.0";
 const REQUEST_TIMEOUT = 15_000;
+// kolzchut.org.il sits behind Cloudflare, which intermittently answers with a
+// 403 challenge page. Retry those (and 429 / 5xx) a few times with backoff.
+const MAX_ATTEMPTS = 3;
+const RETRY_BASE_DELAY_MS = 1_000;
 const CHARACTER_LIMIT = 25_000;
 
 interface MediaWikiSearchResult {
@@ -123,6 +129,19 @@ export interface CategoriesOutput {
   continue_token?: string;
 }
 
+interface MediaWikiErrorResponse {
+  error?: { code?: string; info?: string };
+}
+
+function isRetryable(response: Response): boolean {
+  if (response.status === 429 || response.status >= 500) return true;
+  return response.status === 403 && response.headers.has("cf-mitigated");
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 async function apiFetch<T>(params: Record<string, string>): Promise<T> {
   const url = new URL(API_BASE);
   url.searchParams.set("format", "json");
@@ -131,23 +150,56 @@ async function apiFetch<T>(params: Record<string, string>): Promise<T> {
     url.searchParams.set(key, value);
   }
 
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT);
-
-  try {
-    const response = await fetch(url.toString(), {
-      headers: { "User-Agent": "kolzchut-mcp-server/1.0" },
-      signal: controller.signal,
-    });
-
-    if (!response.ok) {
-      throw new Error(`Kolzchut API error: HTTP ${response.status} ${response.statusText}`);
+  let response: Response | undefined;
+  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+    const isLast = attempt === MAX_ATTEMPTS;
+    try {
+      response = await fetch(url.toString(), {
+        headers: { "User-Agent": USER_AGENT },
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT),
+      });
+    } catch (error) {
+      // Network failures (TypeError "fetch failed") and per-attempt timeouts
+      // (DOMException "TimeoutError") are transient; retry them too.
+      if (isLast) throw error;
+      await sleep(RETRY_BASE_DELAY_MS * 2 ** (attempt - 1));
+      continue;
     }
-
-    return (await response.json()) as T;
-  } finally {
-    clearTimeout(timeout);
+    if (response.ok || !isRetryable(response) || isLast) {
+      break;
+    }
+    await response.body?.cancel();
+    await sleep(RETRY_BASE_DELAY_MS * 2 ** (attempt - 1));
   }
+
+  if (!response || !response.ok) {
+    await response?.body?.cancel();
+    const status = response?.status ?? 0;
+    if (status === 403 && response?.headers.has("cf-mitigated")) {
+      throw new Error(
+        `Kolzchut API error: HTTP 403, blocked by the site's Cloudflare bot check after ${MAX_ATTEMPTS} attempts. ` +
+          "Try again in a minute. If it keeps failing from this network, the articles are still readable at https://www.kolzchut.org.il"
+      );
+    }
+    throw new Error(`Kolzchut API error: HTTP ${status} ${response?.statusText ?? ""}`.trim());
+  }
+
+  const body = await response.text();
+  let data: T & MediaWikiErrorResponse;
+  try {
+    data = JSON.parse(body) as T & MediaWikiErrorResponse;
+  } catch {
+    const contentType = response.headers.get("content-type") ?? "unknown content type";
+    throw new Error(
+      `Kolzchut API error: expected JSON but got a non-JSON response (HTTP ${response.status}, ${contentType}).`
+    );
+  }
+  if (data.error) {
+    throw new Error(
+      `Kolzchut API error: ${data.error.code ?? "unknown"}: ${data.error.info ?? "no details"}`
+    );
+  }
+  return data;
 }
 
 export async function searchRights(
@@ -193,6 +245,7 @@ export async function getArticle(
   const prop = format === "wikitext" ? "wikitext" : "text";
   const data = await apiFetch<MediaWikiParseResponse>({
     action: "parse",
+    redirects: "1",
     page: title,
     prop,
     disablelimitreport: "true",
@@ -223,6 +276,7 @@ export async function getArticleSections(
 ): Promise<ArticleSectionsOutput> {
   const data = await apiFetch<MediaWikiParseResponse>({
     action: "parse",
+    redirects: "1",
     page: title,
     prop: "sections",
   });
@@ -247,6 +301,7 @@ export async function getArticleSection(
   const prop = format === "wikitext" ? "wikitext" : "text";
   const data = await apiFetch<MediaWikiParseResponse>({
     action: "parse",
+    redirects: "1",
     page: title,
     prop,
     section: String(section),

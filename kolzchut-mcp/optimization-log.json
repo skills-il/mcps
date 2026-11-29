@@ -1,0 +1,20 @@
+{
+  "cycles": [
+    {
+      "version": "1.0.2",
+      "date": "2026-11-29",
+      "lessons": [
+        "Root cause of 1.0.1 outage: API_BASE was /w/api.php (nginx 404); correct path is /w/he/api.php (issue #5). Probe the exact base URL with the server's own UA before every release.",
+        "Cloudflare challenges some networks on every request (issue #5 follow-up, Node 22, Israeli residential). Retries only fix intermittent challenges. Open: ask Kolzchut to allowlist the kolzchut-mcp-server UA regardless of client fingerprint.",
+        "Do NOT change the User-Agent string casually: kolzchut-mcp-server/1.0 is let through where default UAs are challenged. If adding a contact URL, test pass rate first.",
+        "Expert MINOR deferred: no overall deadline across retries (worst case ~48s); consider a shorter per-attempt timeout.",
+        "Expert MINOR deferred: Retry-After header ignored on 429/503.",
+        "Expert MINOR deferred: data.query.* read without a guard on warnings-only 200 responses; MediaWiki warnings dropped silently.",
+        "Expert MINOR deferred: server version in src/index.ts is hardcoded; read from package.json.",
+        "Expert MINOR deferred: README duplicates install instructions (Install vs Installation/Usage).",
+        "Judge note: portal pages with template-generated sections return index \"\" from parse/sections, so get_article_section by index fails there.",
+        "Judge note: CirrusSearch rejects sroffset >= 10000 (cirrussearch-offset-too-large); cap offset in the search tool schema."
+      ]
+    }
+  ]
+}

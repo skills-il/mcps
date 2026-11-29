@@ -1,0 +1,71 @@
+{
+  "schemaVersion": "1.0",
+  "claims": [
+    {
+      "claim_id": "api-base-he",
+      "claim": "The Kolzchut MediaWiki API lives at https://www.kolzchut.org.il/w/he/api.php (the Hebrew wiki's script path is /w/he).",
+      "source_url": "https://www.kolzchut.org.il/w/he/api.php?action=nosuchaction&format=json",
+      "raw_snippet": "See https://www.kolzchut.org.il/w/he/api.php for API usage.",
+      "fetched_at": "2026-11-29T15:50:35Z",
+      "appears_in": [
+        "src/client.ts",
+        "src/index.ts",
+        "README.md"
+      ]
+    },
+    {
+      "claim_id": "api-scriptpath",
+      "claim": "siteinfo reports server https://www.kolzchut.org.il and scriptpath /w/he, so the bare /w/api.php path is not the API.",
+      "source_url": "https://www.kolzchut.org.il/w/he/api.php?action=query&meta=siteinfo&siprop=general&format=json",
+      "raw_snippet": "\"scriptpath\":\"/w/he\"",
+      "fetched_at": "2026-11-29T15:50:35Z",
+      "appears_in": [
+        "src/client.ts",
+        "README.md"
+      ]
+    },
+    {
+      "claim_id": "content-license",
+      "claim": "Kolzchut content license is Creative Commons BY-NC-SA 2.5 IL.",
+      "source_url": "https://www.kolzchut.org.il/w/he/api.php?action=query&meta=siteinfo&siprop=rightsinfo&format=json",
+      "raw_snippet": "\"text\":\"Creative Commons BY-NC-SA 2.5 IL\"",
+      "fetched_at": "2026-11-29T15:50:35Z",
+      "appears_in": [
+        "README.md"
+      ]
+    },
+    {
+      "claim_id": "cloudflare-challenge",
+      "claim": "kolzchut.org.il is served by Cloudflare and intermittently answers API requests with HTTP 403 plus a cf-mitigated: challenge header (observed 2026-11-29: 1 of 12 requests with the server's User-Agent; reported in GitHub issue skills-il/mcps#5).",
+      "source_url": "https://www.kolzchut.org.il/w/he/api.php?action=query&meta=siteinfo&format=json",
+      "raw_snippet": "cf-mitigated: challenge",
+      "fetched_at": "2026-11-29T15:50:35Z",
+      "appears_in": [
+        "src/client.ts",
+        "README.md"
+      ]
+    },
+    {
+      "claim_id": "sdk-floor",
+      "claim": "server.registerTool (used in src/tools.ts) exists in @modelcontextprotocol/sdk 1.12.1 and is absent in 1.11.0, so the dependency floor is ^1.12.1.",
+      "source_url": "https://unpkg.com/@modelcontextprotocol/sdk@1.12.1/dist/esm/server/mcp.js",
+      "raw_snippet": "registerTool(",
+      "fetched_at": "2026-11-29T00:00:00Z",
+      "appears_in": [
+        "package.json",
+        "src/tools.ts"
+      ]
+    },
+    {
+      "claim_id": "parse-redirects",
+      "claim": "action=parse accepts redirects=1, which resolves redirect titles (e.g. אבטלה -> אבטלה וזכויות מובטלים).",
+      "source_url": "https://www.kolzchut.org.il/w/he/api.php?action=parse&format=json&prop=sections&redirects=1&page=%D7%90%D7%91%D7%98%D7%9C%D7%94",
+      "raw_snippet": "\"redirects\":[{\"from\":\"\\u05d0\\u05d1\\u05d8\\u05dc\\u05d4\",\"to\":\"\\u05d0\\u05d1\\u05d8\\u05dc\\u05d4 \\u05d5\\u05d6\\u05db\\u05d5\\u05d9",
+      "fetched_at": "2026-11-29T00:00:00Z",
+      "appears_in": [
+        "src/client.ts",
+        "README.md"
+      ]
+    }
+  ]
+}

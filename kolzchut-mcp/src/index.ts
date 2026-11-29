@@ -7,7 +7,7 @@
  * Covers topics including new immigrants (olim), tax benefits, housing,
  * health insurance, employment, disability, and more.
  *
- * API: https://www.kolzchut.org.il/w/api.php (public, no auth needed)
+ * API: https://www.kolzchut.org.il/w/he/api.php (public, no auth needed)
  */
 
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
@@ -16,7 +16,7 @@ import { registerTools } from "./tools.js";
 
 const server = new McpServer({
   name: "kolzchut-mcp-server",
-  version: "1.0.0",
+  version: "1.0.2",
 });
 
 registerTools(server);
