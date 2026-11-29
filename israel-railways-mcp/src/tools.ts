@@ -31,8 +31,12 @@ function resolveStation(query: string): { id: string; name: string } {
   return { id: station.id, name: station.nameEn };
 }
 
+// The API returns Israel local times without an offset
+// ("2026-11-30T07:59:00"), so take HH:MM verbatim. Never pass these through
+// Date(): that reinterprets them in the host timezone.
 function formatTime(isoString: string): string {
-  return isoString.slice(11, 16);
+  const m = /T(\d{2}:\d{2})/.exec(isoString ?? "");
+  return m ? m[1] : String(isoString ?? "");
 }
 
 export function registerTools(server: McpServer): void {
@@ -98,7 +102,8 @@ export function registerTools(server: McpServer): void {
                   arrival: formatTime(t.arrivalTime),
                   platform: t.originPlatform,
                   destPlatform: t.destPlatform,
-                  occupancy: `${t.occupancy}%`,
+                  occupancy:
+                    typeof t.occupancy === "number" ? `${t.occupancy}%` : null,
                   stops: t.stopStations.length,
                 };
               }),
@@ -172,13 +177,30 @@ export function registerTools(server: McpServer): void {
     {
       title: "Get Service Updates",
       description:
-        "Get current Israel Railways service updates, disruptions, and announcements. Includes scheduled maintenance, route changes, and emergency notices.",
-      inputSchema: z.object({}),
+        "Get the service updates and announcements currently published by Israel Railways (the same list shown on rail.co.il): timetable changes, special event trains, alternative shuttles, refunds and passenger notices. Optionally filter to updates tagged with a specific station. This is the railway's announcement board, not a live per-train delay feed.",
+      inputSchema: z.object({
+        language: z
+          .enum(["en", "he"])
+          .default("en")
+          .describe('Language of the updates: "en" (English, default) or "he" (Hebrew)'),
+        station: z
+          .string()
+          .optional()
+          .describe(
+            'Optional station name or ID. Returns only updates the railway tagged with that station, e.g. "Jerusalem", "3600"'
+          ),
+      }),
       annotations: TOOL_ANNOTATIONS,
     },
-    async () => {
+    async ({ language, station }) => {
       try {
-        const updates = await getServiceUpdates();
+        const stationInfo = station ? resolveStation(station) : undefined;
+        const all = await getServiceUpdates(
+          language === "he" ? "Hebrew" : "English"
+        );
+        const updates = stationInfo
+          ? all.filter((u) => u.stations.includes(stationInfo.id))
+          : all;
 
         if (updates.length === 0) {
           return {
@@ -187,7 +209,10 @@ export function registerTools(server: McpServer): void {
                 type: "text",
                 text: JSON.stringify({
                   count: 0,
-                  message: "No active service updates.",
+                  station: stationInfo?.name,
+                  message: stationInfo
+                    ? `No service updates are tagged with ${stationInfo.name}. ${all.length} general updates exist; call without "station" to see them.`
+                    : "No active service updates.",
                 }),
               },
             ],
@@ -196,11 +221,13 @@ export function registerTools(server: McpServer): void {
 
         const output = {
           count: updates.length,
+          station: stationInfo?.name,
           updates: updates.map((u) => ({
             header: u.header,
             content: u.content,
-            startDate: u.startDate,
-            endDate: u.endDate,
+            type: u.updateType,
+            stations: u.stations.map((id) => findStation(id)?.nameEn ?? id),
+            link: u.link,
           })),
         };
 

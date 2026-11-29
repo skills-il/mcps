@@ -1,0 +1,83 @@
+{
+  "schemaVersion": "1.0",
+  "claims": [
+    {
+      "claim_id": "api-host",
+      "claim": "rail-api.rail.co.il is the live Israel Railways API gateway host (API_HOST). Its root answers with a JSON gateway 404; the real endpoints are under rjpa/api/v1 and common/api/v1.",
+      "source_url": "https://rail-api.rail.co.il",
+      "raw_snippet": "{ \"statusCode\": 404, \"message\": \"Resource not found\" }",
+      "fetched_at": "2026-11-29T18:52:00Z",
+      "appears_in": [
+        "src/client.ts",
+        "README.md"
+      ]
+    },
+    {
+      "claim_id": "updates-endpoint",
+      "claim": "Service updates are served by GET https://rail-api.rail.co.il/common/api/v1/railupdates/?LanguageId=<English|Hebrew>&SystemType=1 with the ocp-apim-subscription-key header, returning result[] items with updateId, date, updateHeader, updateContent, updateLink, stations, linkText, updateType.",
+      "source_url": "https://rail-api.rail.co.il/common/api/v1/railupdates/?LanguageId=English&SystemType=1",
+      "raw_snippet": "\"updateId\":\"ad99263e-25f5-44dd-8454-b23ab7731aea\",\"date\":\"01.12.2023\",\"updateHeader\":\"Preparations for the Festigal Performances in Tel Aviv\"",
+      "fetched_at": "2026-11-29T18:44:05Z",
+      "appears_in": [
+        "src/client.ts",
+        "src/tools.ts",
+        "README.md"
+      ]
+    },
+    {
+      "claim_id": "updates-stations-tag",
+      "claim": "Each update carries a stations array of station IDs (strings), used for the station filter.",
+      "source_url": "https://rail-api.rail.co.il/common/api/v1/railupdates/?LanguageId=English&SystemType=1",
+      "raw_snippet": "\"updateLink\":\"https://www.rail.co.il?page=festigal-291126\",\"stations\":[\"3600\"],\"linkText\":\"For more details\"",
+      "fetched_at": "2026-11-29T18:44:05Z",
+      "appears_in": [
+        "src/client.ts",
+        "src/tools.ts",
+        "README.md"
+      ]
+    },
+    {
+      "claim_id": "general-messages-gone",
+      "claim": "The old POST rjpa/api/v1/timetable/generalMessages endpoint returns 404.",
+      "source_url": "https://rail-api.rail.co.il/rjpa/api/v1/timetable/generalMessages",
+      "raw_snippet": "{ \"statusCode\": 404, \"message\": \"Resource not found\" }",
+      "fetched_at": "2026-11-29T18:44:06Z",
+      "appears_in": [
+        "src/client.ts"
+      ]
+    },
+    {
+      "claim_id": "updates-key-required",
+      "claim": "The railupdates endpoint requires the subscription key (401 without it), so the same key as searchTrain is sent.",
+      "source_url": "https://rail-api.rail.co.il/common/api/v1/railupdates/?LanguageId=English&SystemType=1",
+      "raw_snippet": "Access denied due to missing subscription key.",
+      "fetched_at": "2026-11-29T18:45:00Z",
+      "appears_in": [
+        "src/client.ts"
+      ]
+    },
+    {
+      "claim_id": "times-local-no-offset",
+      "claim": "searchTrain returns Israel local times without a UTC offset, so HH:MM must be taken verbatim, not parsed with Date().",
+      "source_url": "https://rail-api.rail.co.il/rjpa/api/v1/timetable/searchTrain",
+      "raw_snippet": "\"departureTime\":\"2026-11-30T07:59:00\"",
+      "fetched_at": "2026-11-29T18:46:10Z",
+      "appears_in": [
+        "src/tools.ts",
+        "README.md"
+      ]
+    },
+    {
+      "claim_id": "occupancy-null",
+      "claim": "predictedPctLoad can be null, so occupancy is reported as null instead of the string \"null%\".",
+      "source_url": "https://rail-api.rail.co.il/rjpa/api/v1/timetable/searchTrain",
+      "raw_snippet": "\"trainNumber\":811,\"orignStation\":4900,\"destinationStation\":680,\"originPlatform\":3,\"predictedPctLoad\":null",
+      "fetched_at": "2026-11-29T18:50:00Z",
+      "appears_in": [
+        "src/client.ts",
+        "src/tools.ts",
+        "README.md"
+      ]
+    }
+  ]
+}

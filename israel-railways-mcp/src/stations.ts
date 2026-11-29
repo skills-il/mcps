@@ -91,8 +91,25 @@ for (const s of STATIONS) {
   }
 }
 
+// A bare "Jerusalem" means the main station (Yitzhak Navon, on the fast line
+// to Tel Aviv and Ben Gurion). Without this, the first prefix match was
+// Biblical Zoo (6500), which has no trains from most of the network.
+for (const alias of ["jerusalem", "ירושלים"]) {
+  const navon = STATIONS.find((s) => s.id === "680");
+  if (navon) stationsByName.set(alias, navon);
+}
+
+// A bare "Tel Aviv" means Savidor Center (3700), the main interchange.
+// Without this the first prefix match was Tel Aviv-University (3600).
+for (const alias of ["tel aviv", "תל אביב", "ת\"א"]) {
+  const savidor = STATIONS.find((s) => s.id === "3700");
+  if (savidor) stationsByName.set(alias, savidor);
+}
+
 export function findStation(query: string): Station | undefined {
   const q = query.trim();
+  // An empty string would "contain-match" the first station in the list.
+  if (q === "") return undefined;
 
   // Direct ID match
   const byId = STATIONS.find((s) => s.id === q);
@@ -102,11 +119,18 @@ export function findStation(query: string): Station | undefined {
   const byName = stationsByName.get(q.toLowerCase()) ?? stationsByName.get(q);
   if (byName) return byName;
 
-  // Fuzzy: contains match
-  const lower = q.toLowerCase();
+  // Fuzzy: contains match, ignoring apostrophes/quotes so "Beer Sheva"
+  // matches "Be'er Sheva" and "ת"א" style variants still work.
+  const norm = (v: string) =>
+    v
+      .toLowerCase()
+      .replace(/['"`\u05F3\u05F4]/g, "")
+      .replace(/\s*-\s*/g, "-")
+      .replace(/\s+/g, " ");
+  const lower = norm(q);
   return STATIONS.find(
     (s) =>
-      s.nameEn.toLowerCase().includes(lower) ||
+      norm(s.nameEn).includes(lower) ||
       s.nameHe.includes(q)
   );
 }

@@ -1,0 +1,19 @@
+{
+  "cycles": [
+    {
+      "version": "1.1.0",
+      "date": "2026-11-29",
+      "lessons": [
+        "get_service_updates was dead: POST rjpa/api/v1/timetable/generalMessages returns 404. Replacement found via better-rail/app source (GET common/api/v1/railupdates/?LanguageId=...&SystemType=1) and confirmed live with the same subscription key; 401 without the key, 404 on a bogus sibling path (negative controls).",
+        "rail.co.il front end and its JS bundles are behind ShieldSquare bot protection (403 to curl and to headless Chromium), so the site bundle could not be inspected directly. Open-source clients are the practical way to find endpoints.",
+        "PR #4 time fix verified live under TZ=UTC, Asia/Jerusalem and America/New_York: identical output matching the raw API (07:59/08:49 TA Savidor to Haifa Hof HaKarmel, 2026-11-30). formatTime now regex-extracts HH:MM and falls back to the raw string instead of slicing blindly.",
+        "Added language (en/he) and station filter params to get_service_updates (minor bump). Dropped the API 'date' field from output: it is not a publish or validity date (current notices carry 15.10.2015).",
+        "Station matching: 'Beer Sheva' and 'Tel Aviv - Savidor Center' now match (apostrophes and spaced hyphens normalised). Bare 'Jerusalem' now resolves to Yitzhak Navon (680); it used to resolve to Biblical Zoo (6500), which returned 0 routes from Be'er Sheva.",
+        "occupancy was rendered as the string 'null%' when predictedPctLoad is null; now null.",
+        "Deferred: no live per-train delay feed exists in this MCP; searchTrain may carry real-time fields not surfaced yet. No unit tests in the package.",
+        "Review deferred: occupancy '%' assumes predictedPctLoad is 0-100; only null values seen so far.",
+        "Fixed in review: bare 'Tel Aviv' now means Savidor Center (3700), and an empty station string returns Station not found instead of the first station."
+      ]
+    }
+  ]
+}

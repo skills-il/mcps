@@ -1,6 +1,6 @@
 {
   "name": "@skills-il/israel-railways-mcp",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "MCP server for Israel Railways (Rakevet Israel) train schedules, real-time data, and station information",
   "type": "module",
   "bin": {
@@ -29,7 +29,7 @@
   "author": "skills-il",
   "license": "MIT",
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.6.1",
+    "@modelcontextprotocol/sdk": "^1.28.0",
     "zod": "^3.23.8"
   },
   "devDependencies": {

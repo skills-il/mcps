@@ -3,7 +3,11 @@
  * Uses the rail.co.il internal API (same endpoints that power the official website).
  */
 
-const API_BASE = "https://rail-api.rail.co.il/rjpa/api/v1";
+const API_HOST = "https://rail-api.rail.co.il";
+const API_BASE = `${API_HOST}/rjpa/api/v1`;
+// Service updates live on the "common" API (same host and key). The old
+// rjpa timetable/generalMessages endpoint returns 404 since late 2026.
+const UPDATES_URL = `${API_HOST}/common/api/v1/railupdates/`;
 // Public key from rail.co.il website JavaScript; overridable via env var if rotated
 const API_KEY =
   process.env.ISRAEL_RAILWAYS_API_KEY ?? "5e64d66cf03f4547bcac5de2de06b566";
@@ -18,7 +22,7 @@ export interface TrainLeg {
   arrivalTime: string;
   originPlatform: number;
   destPlatform: number;
-  occupancy: number;
+  occupancy: number | null;
   stopStations: StopStation[];
 }
 
@@ -37,19 +41,19 @@ export interface Route {
 
 export interface ServiceUpdate {
   id: string;
+  date: string;
   header: string;
   content: string;
-  startDate: string;
-  endDate: string;
+  link: string | null;
+  linkText: string | null;
+  stations: string[];
+  updateType: string;
 }
 
 let lastRequestTime = 0;
 const MIN_REQUEST_INTERVAL_MS = 500;
 
-async function railRequest<T>(
-  endpoint: string,
-  body: Record<string, unknown>
-): Promise<T> {
+async function throttle(): Promise<void> {
   const now = Date.now();
   const elapsed = now - lastRequestTime;
   if (elapsed < MIN_REQUEST_INTERVAL_MS) {
@@ -58,7 +62,27 @@ async function railRequest<T>(
     );
   }
   lastRequestTime = Date.now();
+}
 
+async function parseResponse<T>(response: Response): Promise<T> {
+  if (!response.ok) {
+    if (response.status === 401 || response.status === 403) {
+      throw new Error(
+        `Israel Railways API returned ${response.status}. The API key may have been rotated. Set ISRAEL_RAILWAYS_API_KEY or check for updates at https://github.com/skills-il/mcps`
+      );
+    }
+    throw new Error(
+      `Israel Railways API returned status ${response.status}: ${response.statusText}`
+    );
+  }
+  return response.json() as Promise<T>;
+}
+
+async function railRequest<T>(
+  endpoint: string,
+  body: Record<string, unknown>
+): Promise<T> {
+  await throttle();
   const response = await fetch(`${API_BASE}/${endpoint}`, {
     method: "POST",
     headers: {
@@ -69,19 +93,7 @@ async function railRequest<T>(
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(15_000),
   });
-
-  if (!response.ok) {
-    if (response.status === 403) {
-      throw new Error(
-        "Israel Railways API returned 403 Forbidden. The API key may have been rotated. Check for updates at https://github.com/skills-il/mcps"
-      );
-    }
-    throw new Error(
-      `Israel Railways API returned status ${response.status}: ${response.statusText}`
-    );
-  }
-
-  return response.json() as Promise<T>;
+  return parseResponse<T>(response);
 }
 
 function formatDateParam(dateStr: string): string {
@@ -168,27 +180,41 @@ export async function searchRoutes(
   }));
 }
 
-interface GeneralUpdatesResponse {
+interface RailUpdatesResponse {
   result: Array<{
-    id: number;
-    header: string;
-    content: string;
-    startDate: string;
-    endDate: string;
-  }>;
+    updateId: string;
+    date: string;
+    updateHeader: string;
+    updateContent: string;
+    updateLink: string | null;
+    stations: Array<string | number> | null;
+    linkText: string | null;
+    updateType: string;
+  }> | null;
 }
 
-export async function getServiceUpdates(): Promise<ServiceUpdate[]> {
-  const data = await railRequest<GeneralUpdatesResponse>(
-    "timetable/generalMessages",
-    { languageId: "English" }
-  );
+export async function getServiceUpdates(
+  language: "English" | "Hebrew" = "English"
+): Promise<ServiceUpdate[]> {
+  await throttle();
+  const url = `${UPDATES_URL}?LanguageId=${language}&SystemType=1`;
+  const response = await fetch(url, {
+    headers: {
+      "ocp-apim-subscription-key": API_KEY,
+      "User-Agent": USER_AGENT,
+    },
+    signal: AbortSignal.timeout(15_000),
+  });
+  const data = await parseResponse<RailUpdatesResponse>(response);
 
   return (data.result || []).map((u) => ({
-    id: String(u.id),
-    header: u.header,
-    content: u.content,
-    startDate: u.startDate,
-    endDate: u.endDate,
+    id: String(u.updateId),
+    date: u.date,
+    header: (u.updateHeader ?? "").trim(),
+    content: u.updateContent ?? "",
+    link: u.updateLink || null,
+    linkText: u.linkText || null,
+    stations: (u.stations || []).map(String),
+    updateType: u.updateType,
   }));
 }
