@@ -1,0 +1,21 @@
+{
+  "cycles": [
+    {
+      "version": "1.1.0",
+      "date": "2026-11-29",
+      "lessons": [
+        "itm_to_wgs84 omitted the meridian arc at lat_0 (M0) in the footpoint latitude, so every ITM input came out ~31.7 degrees too far south (Tel Aviv at lat 0.34). Fixed in src/itm.ts; verified against PROJ (pyproj, EPSG:2039 -> 4326) on a 121-point grid over Israel: max error < 0.0001 m both directions.",
+        "Both directions also skipped the Israel 1993 -> WGS84 datum shift, an error of roughly 40 m N / 66 m E (e.g. 32.0853,34.7818 gave E 179622 N 665896 vs PROJ 179556.03, 665855.39). Now applies the EPSG:2039 towgs84 7-parameter Helmert.",
+        "find_trails was a text search with a ' trail' suffix and a loose keyword filter. Upstream /api/search has no category/type/bbox filter (swagger) and files every named OSM footway under Hiking, so city footpaths get icon-hike. Now: filter to the Routes-category icons, list marked routes (OSM relations, Nakeb/iNature/Jeepolog) before OSM way segments, label segments as possibly urban, and describe the tool honestly as a name search. Added `query`, kept `area` as a deprecated alias.",
+        "plan_route now validates lat/lng ranges (999 used to return a fake 9006 km route).",
+        "Server version is read from package.json (was hardcoded 1.0.0). Fetch uses AbortSignal.timeout.",
+        "Deferred: no spatial trail search. /api/points/closest takes a source filter but returned 204 for source=Nakeb ~550 m from Nakeb hike 403, radius undocumented; not used.",
+        "Deferred: Hebrew-only sources (Nakeb, iNature) are matched only by Hebrew queries; an English query could be paired with a Hebrew one but there is no translation source.",
+        "Deferred: search results can include Jordan trails (e.g. Mujib relations); location is shown, not filtered.",
+        "Deferred: some OSM way segments with icon-hike are real trail segments (e.g. 'Lower trail', Beit She'arim), so they are labelled, not removed; distinguishing them needs one details call per result.",
+        "Review deferred: convert_coordinates has no lat/lng range check, so swapped input gives plausible garbage; formatSearchResults crashes on a null icon or location.",
+        "Reviewer requested a numeric datum check: confirmed by the lead against pyproj (EPSG:2039 to 4326) on 5 points across Israel, identical to 6 decimals."
+      ]
+    }
+  ]
+}

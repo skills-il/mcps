@@ -1,0 +1,183 @@
+{
+  "schemaVersion": "1.0",
+  "claims": [
+    {
+      "claim_id": "itm-projection-params",
+      "claim": "EPSG:2039 (Israeli TM Grid) is tmerc on GRS80 with lat_0 31.7343936111111, lon_0 35.2045169444444, k 1.0000067, x_0 219529.584, y_0 626907.39.",
+      "source_url": "https://epsg.io/2039.proj4",
+      "raw_snippet": "+proj=tmerc +lat_0=31.7343936111111 +lon_0=35.2045169444444 +k=1.0000067 +x_0=219529.584 +y_0=626907.39 +ellps=GRS80",
+      "fetched_at": "2026-11-29T18:47:25Z",
+      "appears_in": [
+        "src/itm.ts"
+      ]
+    },
+    {
+      "claim_id": "itm-datum-shift",
+      "claim": "EPSG:2039 Israel 1993 to WGS84 datum shift is the 7-parameter set 23.772,17.49,17.859,-0.3132,-1.85274,1.67299,-5.4262 (towgs84, position vector convention).",
+      "source_url": "https://epsg.io/2039.proj4",
+      "raw_snippet": "+towgs84=23.772,17.49,17.859,-0.3132,-1.85274,1.67299,-5.4262",
+      "fetched_at": "2026-11-29T18:47:25Z",
+      "appears_in": [
+        "src/itm.ts",
+        "README.md"
+      ]
+    },
+    {
+      "claim_id": "search-name-only",
+      "claim": "The upstream search endpoint takes only a path term and a language query parameter (no category, type or bounding-box filter).",
+      "source_url": "https://israelhiking.osm.org.il/swagger/v1/swagger.json",
+      "raw_snippet": "\"summary\": \"Gets a geolocation by search term\",",
+      "fetched_at": "2026-11-29T18:47:25Z",
+      "appears_in": [
+        "src/tools.ts",
+        "README.md"
+      ]
+    },
+    {
+      "claim_id": "search-language-param",
+      "claim": "The search language parameter is described upstream as the language to search in.",
+      "source_url": "https://israelhiking.osm.org.il/swagger/v1/swagger.json",
+      "raw_snippet": "\"description\": \"The language to search in\",",
+      "fetched_at": "2026-11-29T18:47:25Z",
+      "appears_in": [
+        "src/tools.ts",
+        "README.md"
+      ]
+    },
+    {
+      "claim_id": "routes-categories",
+      "claim": "The upstream Routes category group maps Hiking to icon-hike (route=hiking).",
+      "source_url": "https://israelhiking.osm.org.il/api/points/categories/Routes",
+      "raw_snippet": "[{\"name\":\"Hiking\",\"icon\":\"icon-hike\",\"color\":\"black\",\"items\":[{\"iconColorCategory\":{\"icon\":\"icon-hike\",\"category\":\"Hiking\",\"color\":\"black\",\"label\":\"\"},\"tags\":[{\"key\":\"route\",\"value\":\"hiking\"}]}]}",
+      "fetched_at": "2026-11-29T18:47:25Z",
+      "appears_in": [
+        "src/tools.ts",
+        "README.md"
+      ]
+    },
+    {
+      "claim_id": "routes-categories-bike-4x4",
+      "claim": "The Routes group also contains Bicycle (icon-bike) and 4x4 (icon-four-by-four).",
+      "source_url": "https://israelhiking.osm.org.il/api/points/categories/Routes",
+      "raw_snippet": "{\"name\":\"4x4\",\"icon\":\"icon-four-by-four\",\"color\":\"black\",\"items\":[]}",
+      "fetched_at": "2026-11-29T18:47:25Z",
+      "appears_in": [
+        "src/tools.ts"
+      ]
+    },
+    {
+      "claim_id": "street-gets-hike-icon",
+      "claim": "Search for 'Ein Gedi' returns a Herzliya way with icon-hike, which is why plain icon filtering returned streets.",
+      "source_url": "https://israelhiking.osm.org.il/api/search/Ein%20Gedi?language=en",
+      "raw_snippet": "{\"id\":\"way_171522389\",\"source\":\"OSM\",\"title\":\"Ein Gedi\",\"displayName\":\"Ein Gedi, Herzliya\",\"icon\":\"icon-hike\"",
+      "fetched_at": "2026-11-29T18:47:25Z",
+      "appears_in": [
+        "src/tools.ts",
+        "README.md"
+      ]
+    },
+    {
+      "claim_id": "street-is-footway",
+      "claim": "That Herzliya way is an OSM highway=footway filed under the Hiking category.",
+      "source_url": "https://israelhiking.osm.org.il/api/points/OSM/way_171522389",
+      "raw_snippet": "\"highway\":\"footway\"",
+      "fetched_at": "2026-11-29T18:47:25Z",
+      "appears_in": [
+        "src/tools.ts",
+        "README.md"
+      ]
+    },
+    {
+      "claim_id": "relation-is-route",
+      "claim": "OSM relation 282071 (Israel National Trail) is tagged route=hiking, i.e. a marked route record.",
+      "source_url": "https://israelhiking.osm.org.il/api/points/OSM/relation_282071",
+      "raw_snippet": "\"route\":\"hiking\"",
+      "fetched_at": "2026-11-29T18:47:25Z",
+      "appears_in": [
+        "src/tools.ts"
+      ]
+    },
+    {
+      "claim_id": "external-sources",
+      "claim": "Upstream external sources are Nakeb, iNature, Wikidata, Ascends, Jeepolog.",
+      "source_url": "https://israelhiking.osm.org.il/api/ExternalSources",
+      "raw_snippet": "[\"Nakeb\",\"iNature\",\"Wikidata\",\"Ascends\",\"Jeepolog\"]",
+      "fetched_at": "2026-11-29T18:47:25Z",
+      "appears_in": [
+        "src/tools.ts",
+        "README.md"
+      ]
+    },
+    {
+      "claim_id": "poi-geolocation",
+      "claim": "Line-geometry POIs (e.g. Nakeb hike 403) carry a representative point in poiGeolocation with lat/lon keys.",
+      "source_url": "https://israelhiking.osm.org.il/api/points/Nakeb/403",
+      "raw_snippet": "\"poiGeolocation\":{\"lat\":31.4668302006,\"lon\":35.3941469372}",
+      "fetched_at": "2026-11-29T18:47:25Z",
+      "appears_in": [
+        "src/tools.ts"
+      ]
+    },
+    {
+      "claim_id": "ihm-site",
+      "claim": "The Israel Hiking Map web app is served at https://israelhiking.osm.org.il/ and the API base is the same host.",
+      "source_url": "https://israelhiking.osm.org.il",
+      "raw_snippet": "<meta property=\"og:url\" content=\"https://israelhiking.osm.org.il/\"",
+      "fetched_at": "2026-11-29T19:05:00Z",
+      "appears_in": [
+        "src/client.ts",
+        "README.md"
+      ]
+    },
+    {
+      "claim_id": "ihm-site-root",
+      "claim": "Israel Hiking Map site root (README link).",
+      "source_url": "https://israelhiking.osm.org.il/",
+      "raw_snippet": "<title>Israel Hiking Map</title>",
+      "fetched_at": "2026-11-29T19:05:00Z",
+      "appears_in": [
+        "README.md"
+      ]
+    },
+    {
+      "claim_id": "ihm-map-route",
+      "claim": "The Israel Hiking Map site serves the /map/ path route (HTTP 200, app shell), used for /map/{zoom}/{lat}/{lng} links.",
+      "source_url": "https://israelhiking.osm.org.il/map/",
+      "raw_snippet": "<title>Israel Hiking Map</title>",
+      "fetched_at": "2026-11-29T19:05:00Z",
+      "appears_in": [
+        "src/tools.ts"
+      ]
+    },
+    {
+      "claim_id": "google-maps-q",
+      "claim": "Google Maps accepts a ?q=lat,lng query (HTTP 200).",
+      "source_url": "https://www.google.com/maps?q=",
+      "raw_snippet": "<title> מפות ‪Google‬‏ </title>",
+      "fetched_at": "2026-11-29T19:05:00Z",
+      "appears_in": [
+        "src/tools.ts"
+      ]
+    },
+    {
+      "claim_id": "osm-site",
+      "claim": "OpenStreetMap home page (README link).",
+      "source_url": "https://www.openstreetmap.org/",
+      "raw_snippet": "<title>OpenStreetMap</title>",
+      "fetched_at": "2026-11-29T19:05:00Z",
+      "appears_in": [
+        "README.md"
+      ]
+    },
+    {
+      "claim_id": "ihm-map-route-source",
+      "claim": "The site source defines the map route as a path segment (ROUTE_MAP = \"/map\", path routing, no hash), built as /map/{zoom}/{lat}/{lng} in hash.service.ts.",
+      "source_url": "https://raw.githubusercontent.com/IsraelHikingMap/Site/main/IsraelHiking.Web/src/application/services/hash.service.ts",
+      "raw_snippet": "public static readonly ROUTE_MAP = `/${RouteStrings.MAP}`;",
+      "fetched_at": "2026-11-29T19:05:00Z",
+      "appears_in": [
+        "src/tools.ts"
+      ]
+    }
+  ]
+}

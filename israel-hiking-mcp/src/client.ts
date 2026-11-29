@@ -5,6 +5,8 @@
  * respectful to the open-source server.
  */
 
+import { VERSION } from "./version.js";
+
 const BASE_URL = "https://israelhiking.osm.org.il";
 const REQUEST_TIMEOUT_MS = 30_000;
 const MIN_REQUEST_INTERVAL_MS = 500;
@@ -24,23 +26,15 @@ async function rateLimitedFetch(
   }
   lastRequestTime = Date.now();
 
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
-
-  try {
-    const response = await fetch(url, {
-      ...init,
-      signal: controller.signal,
-      headers: {
-        Accept: "application/json",
-        "User-Agent": "israel-hiking-mcp/1.0.0",
-        ...(init?.headers ?? {}),
-      },
-    });
-    return response;
-  } finally {
-    clearTimeout(timeout);
-  }
+  return fetch(url, {
+    ...init,
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    headers: {
+      Accept: "application/json",
+      "User-Agent": `israel-hiking-mcp/${VERSION}`,
+      ...(init?.headers ?? {}),
+    },
+  });
 }
 
 // ---------------------------------------------------------------------------

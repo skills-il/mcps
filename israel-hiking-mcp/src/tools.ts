@@ -10,6 +10,7 @@ import {
   getPoiDetails,
   getClosestPoint,
 } from "./client.js";
+import { itmToWgs84, wgs84ToItm } from "./itm.js";
 import type {
   SearchResult,
   RoutingFeatureCollection,
@@ -148,6 +149,12 @@ function formatPoiDetails(poi: PoiFeature): string {
     if (coords[2] != null) {
       lines.push(`Elevation: ${coords[2].toFixed(0)} m`);
     }
+  } else {
+    // Lines and areas (trails, routes) carry a representative point here.
+    const geo = props["poiGeolocation"] as { lat?: number; lon?: number } | undefined;
+    if (typeof geo?.lat === "number" && typeof geo?.lon === "number") {
+      lines.push(`Location (${poi.geometry.type}, representative point): ${geo.lat.toFixed(5)}, ${geo.lon.toFixed(5)}`);
+    }
   }
 
   // POI metadata
@@ -227,158 +234,12 @@ function haversineKm(
   return R * c;
 }
 
-// ---------------------------------------------------------------------------
-// ITM <-> WGS84 coordinate conversion
-// ---------------------------------------------------------------------------
+/** Map link bases. The Israel Hiking Map site uses path routes /map/{zoom}/{lat}/{lng} (no #). */
+const GOOGLE_MAPS_URL = "https://www.google.com/maps?q=";
+const IHM_MAP_URL = "https://israelhiking.osm.org.il/map/";
 
-/**
- * Convert Israel Transverse Mercator (ITM) to WGS84.
- * Based on the standard ITM projection parameters.
- */
-function itmToWgs84(easting: number, northing: number): { lat: number; lng: number } {
-  // ITM parameters
-  const a = 6378137.0; // GRS80 semi-major axis
-  const f = 1 / 298.257222101;
-  const e2 = 2 * f - f * f;
-  const e = Math.sqrt(e2);
-  const e_prime2 = e2 / (1 - e2);
-  const k0 = 1.0000067;
-  const lon0 = (35.2045169444444 * Math.PI) / 180;
-  const lat0 = (31.7343936111111 * Math.PI) / 180;
-  const FE = 219529.584;
-  const FN = 626907.39;
-
-  const x = easting - FE;
-  const y = northing - FN;
-
-  // Footpoint latitude
-  const M = y / k0;
-  const mu =
-    M /
-    (a *
-      (1 -
-        e2 / 4 -
-        (3 * e2 * e2) / 64 -
-        (5 * e2 * e2 * e2) / 256));
-  const e1 =
-    (1 - Math.sqrt(1 - e2)) / (1 + Math.sqrt(1 - e2));
-
-  const phi1 =
-    mu +
-    ((3 * e1) / 2 - (27 * e1 * e1 * e1) / 32) * Math.sin(2 * mu) +
-    ((21 * e1 * e1) / 16 - (55 * e1 * e1 * e1 * e1) / 32) *
-      Math.sin(4 * mu) +
-    ((151 * e1 * e1 * e1) / 96) * Math.sin(6 * mu);
-
-  const N1 = a / Math.sqrt(1 - e2 * Math.sin(phi1) * Math.sin(phi1));
-  const T1 = Math.tan(phi1) * Math.tan(phi1);
-  const C1 = e_prime2 * Math.cos(phi1) * Math.cos(phi1);
-  const R1 =
-    (a * (1 - e2)) /
-    Math.pow(1 - e2 * Math.sin(phi1) * Math.sin(phi1), 1.5);
-  const D = x / (N1 * k0);
-
-  const lat =
-    phi1 -
-    ((N1 * Math.tan(phi1)) / R1) *
-      ((D * D) / 2 -
-        ((5 + 3 * T1 + 10 * C1 - 4 * C1 * C1 - 9 * e_prime2) *
-          D * D * D * D) /
-          24 +
-        ((61 +
-          90 * T1 +
-          298 * C1 +
-          45 * T1 * T1 -
-          252 * e_prime2 -
-          3 * C1 * C1) *
-          D * D * D * D * D * D) /
-          720);
-
-  const lng =
-    lon0 +
-    (D -
-      ((1 + 2 * T1 + C1) * D * D * D) / 6 +
-      ((5 -
-        2 * C1 +
-        28 * T1 -
-        3 * C1 * C1 +
-        8 * e_prime2 +
-        24 * T1 * T1) *
-        D * D * D * D * D) /
-        120) /
-      Math.cos(phi1);
-
-  return {
-    lat: (lat * 180) / Math.PI,
-    lng: (lng * 180) / Math.PI,
-  };
-}
-
-/**
- * Convert WGS84 to Israel Transverse Mercator (ITM).
- */
-function wgs84ToItm(lat: number, lng: number): { easting: number; northing: number } {
-  const a = 6378137.0;
-  const f = 1 / 298.257222101;
-  const e2 = 2 * f - f * f;
-  const e_prime2 = e2 / (1 - e2);
-  const k0 = 1.0000067;
-  const lon0 = (35.2045169444444 * Math.PI) / 180;
-  const FE = 219529.584;
-  const FN = 626907.39;
-
-  const phi = (lat * Math.PI) / 180;
-  const lambda = (lng * Math.PI) / 180;
-
-  const N = a / Math.sqrt(1 - e2 * Math.sin(phi) * Math.sin(phi));
-  const T = Math.tan(phi) * Math.tan(phi);
-  const C = e_prime2 * Math.cos(phi) * Math.cos(phi);
-  const A = Math.cos(phi) * (lambda - lon0);
-
-  const M =
-    a *
-    ((1 - e2 / 4 - (3 * e2 * e2) / 64 - (5 * e2 * e2 * e2) / 256) * phi -
-      ((3 * e2) / 8 + (3 * e2 * e2) / 32 + (45 * e2 * e2 * e2) / 1024) *
-        Math.sin(2 * phi) +
-      ((15 * e2 * e2) / 256 + (45 * e2 * e2 * e2) / 1024) *
-        Math.sin(4 * phi) -
-      ((35 * e2 * e2 * e2) / 3072) * Math.sin(6 * phi));
-
-  const lat0 = (31.7343936111111 * Math.PI) / 180;
-  const M0 =
-    a *
-    ((1 - e2 / 4 - (3 * e2 * e2) / 64 - (5 * e2 * e2 * e2) / 256) * lat0 -
-      ((3 * e2) / 8 + (3 * e2 * e2) / 32 + (45 * e2 * e2 * e2) / 1024) *
-        Math.sin(2 * lat0) +
-      ((15 * e2 * e2) / 256 + (45 * e2 * e2 * e2) / 1024) *
-        Math.sin(4 * lat0) -
-      ((35 * e2 * e2 * e2) / 3072) * Math.sin(6 * lat0));
-
-  const easting =
-    FE +
-    k0 *
-      N *
-      (A +
-        ((1 - T + C) * A * A * A) / 6 +
-        ((5 - 18 * T + T * T + 72 * C - 58 * e_prime2) *
-          A * A * A * A * A) /
-          120);
-
-  const northing =
-    FN +
-    k0 *
-      (M -
-        M0 +
-        N *
-          Math.tan(phi) *
-          ((A * A) / 2 +
-            ((5 - T + 9 * C + 4 * C * C) * A * A * A * A) / 24 +
-            ((61 - 58 * T + T * T + 600 * C - 330 * e_prime2) *
-              A * A * A * A * A * A) /
-              720));
-
-  return { easting, northing };
-}
+/** Icons of the upstream "Routes" categories (GET /api/points/categories/Routes). */
+const ROUTE_ICONS = new Set(["icon-hike", "icon-bike", "icon-four-by-four"]);
 
 // ---------------------------------------------------------------------------
 // Tool Registration
@@ -440,10 +301,10 @@ export function registerTools(server: McpServer): void {
         "and road type breakdown. Supports hiking, biking, and 4WD profiles. " +
         "Coordinates are in WGS84 (latitude, longitude).",
       inputSchema: z.object({
-        from_lat: z.number().describe("Start point latitude (WGS84)"),
-        from_lng: z.number().describe("Start point longitude (WGS84)"),
-        to_lat: z.number().describe("End point latitude (WGS84)"),
-        to_lng: z.number().describe("End point longitude (WGS84)"),
+        from_lat: z.number().min(-90).max(90).describe("Start point latitude (WGS84)"),
+        from_lng: z.number().min(-180).max(180).describe("Start point longitude (WGS84)"),
+        to_lat: z.number().min(-90).max(90).describe("End point latitude (WGS84)"),
+        to_lng: z.number().min(-180).max(180).describe("End point longitude (WGS84)"),
         route_type: z
           .enum(["Hike", "Bike", "4WD", "None"])
           .optional()
@@ -483,85 +344,96 @@ export function registerTools(server: McpServer): void {
   );
 
   // 3. find_trails
+  //
+  // The upstream search (GET /api/search/{term}) is a name search only: it has
+  // no category, type or bounding-box parameter (see /swagger/v1/swagger.json).
+  // So this tool cannot find trails "near" an area. What it can do is keep only
+  // results in the upstream "Routes" categories (GET /api/points/categories/Routes:
+  // Hiking = icon-hike, Bicycle = icon-bike, 4x4 = icon-four-by-four) and rank
+  // dedicated route records above single named OSM ways. Upstream also files
+  // named OSM footways under Hiking, which is how city footpaths such as
+  // "Ein Gedi, Herzliya" get icon-hike, so those are labelled, not hidden.
   server.registerTool(
     "find_trails",
     {
-      title: "Find Trails Near Location",
+      title: "Find Trails by Name",
       description:
-        "Search for hiking trails and routes near a given location in Israel. " +
-        "Uses the Israel Hiking Map search API filtered for trail-related results. " +
-        "Provide a place name or area to find nearby trails.",
-      inputSchema: z.object({
-        area: z
-          .string()
-          .describe(
-            "Area or place name to search trails near. Examples: 'Galilee', 'Negev', 'Golan', 'Carmel', 'Ein Gedi'"
-          ),
-        language: z
-          .enum(["he", "en"])
-          .optional()
-          .default("he")
-          .describe("Language for results. Defaults to Hebrew (he)."),
-      }),
+        "Search Israel Hiking Map for hiking, bike and 4x4 routes whose NAME matches the query " +
+        "(a trail, stream/nahal, reserve or route name, Hebrew or English, e.g. 'נחל עמוד', 'Israel National Trail'). " +
+        "Keeps only results in the upstream Routes categories and lists marked routes " +
+        "(OSM route relations and hike sites from Nakeb, iNature, Jeepolog) before single named OSM path segments. " +
+        "This is a name search, not a spatial one: it does not find trails around a region name such as 'Galilee' or 'Negev'. " +
+        "Upstream returns at most 20 matches per query, and Hebrew-only sources (Nakeb, iNature) are usually matched only by Hebrew queries.",
+      inputSchema: z
+        .object({
+          query: z
+            .string()
+            .min(1)
+            .optional()
+            .describe(
+              "Trail, route, stream or site name to match. Examples: 'נחל דוד', 'Nahal Amud', 'Israel National Trail', 'שביל ישראל'."
+            ),
+          area: z
+            .string()
+            .min(1)
+            .optional()
+            .describe("Deprecated alias of `query`, kept for older clients. It is matched by name, not as a region."),
+          language: z
+            .enum(["he", "en"])
+            .optional()
+            .default("he")
+            .describe("Language for result names. Defaults to Hebrew (he). Does not change which results match."),
+        }),
       annotations: {
         readOnlyHint: true,
         destructiveHint: false,
         openWorldHint: true,
       },
     },
-    async ({ area, language }) => {
+    async ({ query, area, language }) => {
+      const term = (query ?? area ?? "").trim();
+      if (!term) {
+        return {
+          content: [{ type: "text", text: "Provide `query` (a trail, route or site name)." }],
+          isError: true,
+        };
+      }
       try {
-        // Search for trails by appending "trail" to the query
-        const trailQuery = `${area} trail`;
-        const allResults = await searchPois(trailQuery, language ?? "he");
+        const results = await searchPois(term, language ?? "he");
+        const routes = results.filter((r) => ROUTE_ICONS.has(r.icon));
+        // OSM way = a single named path segment; anything else (OSM relation,
+        // external hike sources) is a route record.
+        const isSegment = (r: SearchResult) => r.source === "OSM" && r.id.startsWith("way_");
+        const marked = routes.filter((r) => !isSegment(r));
+        const segments = routes.filter(isSegment);
 
-        // Filter for trail-like icons
-        const trailIcons = new Set([
-          "icon-hike",
-          "icon-bike",
-          "icon-four-by-four",
-          "icon-route-hike",
-        ]);
-        const trailResults = allResults.filter(
-          (r) => trailIcons.has(r.icon) || r.title.toLowerCase().includes("trail")
-        );
-
-        // If filtering yields few results, also search without "trail" suffix
-        let finalResults = trailResults;
-        if (trailResults.length < 3) {
-          const areaResults = await searchPois(area, language ?? "he");
-          const moreTrails = areaResults.filter(
-            (r) =>
-              trailIcons.has(r.icon) ||
-              r.title.toLowerCase().includes("trail") ||
-              r.title.toLowerCase().includes("path") ||
-              r.title.toLowerCase().includes("route") ||
-              r.title.includes("שביל") ||
-              r.title.includes("מסלול")
-          );
-          // Merge, deduplicate by id
-          const seen = new Set(finalResults.map((r) => r.id));
-          for (const r of moreTrails) {
-            if (!seen.has(r.id)) {
-              finalResults.push(r);
-              seen.add(r.id);
-            }
-          }
-        }
-
-        if (finalResults.length === 0) {
+        if (routes.length === 0) {
           return {
             content: [
               {
                 type: "text",
-                text: `No trails found near "${area}". Try a different area name or a broader region (e.g., "Galilee", "Negev").`,
+                text:
+                  `No hiking, bike or 4x4 routes matched the name "${term}" (${results.length} non-route results were skipped). ` +
+                  `This tool matches names only. Try the trail or stream name itself (often in Hebrew, e.g. "נחל ..."), ` +
+                  `or use search_pois for places.`,
               },
             ],
           };
         }
 
-        const text = formatSearchResults(finalResults);
-        return { content: [{ type: "text", text: `Trails near ${area}:\n\n${text}` }] };
+        const parts: string[] = [`Routes matching "${term}":\n`];
+        if (marked.length > 0) {
+          parts.push(`Marked routes and hike pages (${marked.length}):\n`);
+          parts.push(formatSearchResults(marked));
+        }
+        if (segments.length > 0) {
+          parts.push(
+            `Named OSM path segments (${segments.length}). These are single footways/paths that share the name; ` +
+              `upstream files them under Hiking, and some are city footpaths, check the location:\n`
+          );
+          parts.push(formatSearchResults(segments));
+        }
+        return { content: [{ type: "text", text: parts.join("\n") }] };
       } catch (error) {
         const msg =
           error instanceof Error ? error.message : "Unknown error";
@@ -589,7 +461,7 @@ export function registerTools(server: McpServer): void {
         source: z
           .string()
           .describe(
-            "The data source of the POI. Common values: 'OSM' (OpenStreetMap), 'Wikidata'."
+            "The data source of the POI, copied from a search result. Values seen upstream: 'OSM' (OpenStreetMap), 'Wikidata', 'Nakeb', 'iNature', 'Jeepolog', 'Ascends'."
           ),
         id: z
           .string()
@@ -662,8 +534,8 @@ export function registerTools(server: McpServer): void {
             `  Input (ITM): Easting=${x}, Northing=${y}`,
             `  Output (WGS84): Latitude=${result.lat.toFixed(6)}, Longitude=${result.lng.toFixed(6)}`,
             "",
-            `Google Maps: https://www.google.com/maps?q=${result.lat.toFixed(6)},${result.lng.toFixed(6)}`,
-            `Israel Hiking Map: https://israelhiking.osm.org.il/#/map/15/${result.lat.toFixed(5)}/${result.lng.toFixed(5)}`,
+            `Google Maps: ${GOOGLE_MAPS_URL}${result.lat.toFixed(6)},${result.lng.toFixed(6)}`,
+            `Israel Hiking Map: ${IHM_MAP_URL}15/${result.lat.toFixed(5)}/${result.lng.toFixed(5)}`,
           ].join("\n");
         } else {
           const result = wgs84ToItm(x, y);

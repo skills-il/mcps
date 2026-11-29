@@ -11,11 +11,12 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { registerTools } from "./tools.js";
+import { VERSION } from "./version.js";
 
 function createServer(): McpServer {
   const server = new McpServer({
     name: "israel-hiking-mcp",
-    version: "1.0.0",
+    version: VERSION,
   });
 
   registerTools(server);
