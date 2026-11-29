@@ -323,7 +323,9 @@ export function registerTools(server: McpServer): void {
   // 3. get_recipe_ingredients
   server.tool(
     "get_recipe_ingredients",
-    "Get the ingredient composition for a recipe/composite food item. Returns a list of ingredients with their percentage in the recipe.",
+    "Get the ingredient list of a recipe/composite food item (for example a cooked dish) from the Tzameret recipe table. " +
+      "Returns each ingredient with its name, quantity and unit (e.g. 3 medium units), grams, and its share of the total ingredient weight " +
+      "(computed here from the grams). Ingredient codes can be passed to get_nutrition.",
     {
       food_code: z
         .number()
@@ -335,25 +337,53 @@ export function registerTools(server: McpServer): void {
     TOOL_ANNOTATIONS,
     async ({ food_code }) => {
       try {
-        const ingredients = await getRecipeIngredients(food_code);
+        const { recipe, ingredients } = await getRecipeIngredients(food_code);
+
+        if (!recipe) {
+          return {
+            content: [
+              {
+                type: "text" as const,
+                text: `No food found with code ${food_code}. Use search_foods to find valid food codes.`,
+              },
+            ],
+          };
+        }
 
         if (ingredients.length === 0) {
           return {
             content: [
               {
                 type: "text" as const,
-                text: `No recipe ingredients found for food code ${food_code}. This food may not be a composite recipe, or the code may be invalid.`,
+                text: `${recipe.name_he} (code: ${food_code}) has no recipe breakdown in the database. It is probably a basic food, not a composite recipe.`,
               },
             ],
           };
         }
 
-        const header = `Recipe ingredients for ${ingredients[0].shmmitzrach} (code: ${food_code}):\n\n`;
+        const totalGrams = ingredients.reduce((sum, i) => sum + (i.grams ?? 0), 0);
+        const title = recipe.name_en ? `${recipe.name_he} / ${recipe.name_en}` : recipe.name_he;
+        const header =
+          `Recipe ingredients for ${title} (code: ${food_code}), ${ingredients.length} ingredients, ` +
+          `${formatValue(totalGrams, "g")} total raw ingredient weight:\n\n`;
         const body = ingredients
-          .map(
-            (ing) =>
-              `  - ${ing.shmmarciv} (code: ${ing.smlmarciv}): ${ing.achuz_marciv}%`
-          )
+          .map((ing) => {
+            const name =
+              ing.name_he && ing.name_en
+                ? `${ing.name_he} / ${ing.name_en}`
+                : ing.name_he ?? ing.name_en ?? `unknown ingredient (internal code ${ing.internal_code})`;
+            const code = ing.food_code !== null ? ` (code: ${ing.food_code})` : "";
+            const qty =
+              ing.quantity !== null && ing.unit
+                ? `${ing.quantity} x ${ing.unit}`
+                : "";
+            const grams = ing.grams !== null ? formatValue(ing.grams, "g") : "weight not given";
+            const share =
+              ing.grams !== null && totalGrams > 0
+                ? `, ${((ing.grams / totalGrams) * 100).toFixed(1)}% of ingredient weight`
+                : "";
+            return `  - ${name}${code}: ${qty ? qty + ", " : ""}${grams}${share}`;
+          })
           .join("\n");
 
         return {

@@ -34,7 +34,7 @@ claude mcp add israel-nutrition npx -- -y @skills-il/israel-nutrition-mcp
 
 ## Data Source
 
-The [Tzameret database](https://data.gov.il/dataset/tzameret) is maintained by Israel's Ministry of Health and contains comprehensive nutritional information for foods commonly consumed in Israel, including traditional Israeli and Middle Eastern dishes. All nutritional values are per 100g.
+The [Tzameret database](https://data.gov.il/dataset/nutrition-database) is maintained by Israel's Ministry of Health and contains comprehensive nutritional information for foods commonly consumed in Israel, including traditional Israeli and Middle Eastern dishes. All nutritional values are per 100g.
 
 ## Tools
 
@@ -52,10 +52,14 @@ Get the full nutritional breakdown (all 74 components) for a specific food, orga
 - `food_code` (required) - The smlmitzrach food item code
 
 ### get_recipe_ingredients
-Get ingredient composition for a recipe/composite food item.
+Get the ingredient list of a recipe/composite food item (for example a cooked dish). For each ingredient it returns the Hebrew and English name, its smlmitzrach code (usable with `get_nutrition`), the quantity and household unit when given (e.g. "3 x יחידה בינונית"), the grams, and its share of the total raw ingredient weight. The share is computed by this server from the grams; the database does not publish a percentage per ingredient. Basic foods (no recipe) return a short "no recipe breakdown" message.
 
 **Parameters:**
-- `food_code` (required) - The smlmitzrach food item code
+- `food_code` (required) - The smlmitzrach food item code of the recipe
+
+Example: `56207228` (bulgur cooked with white beans and tomatoes) returns 6 ingredients, including "שעועית לבנה יבשה / Beans, white, dried (code: 41101130): 1 x כוס, 202 g".
+
+Note: the data.gov.il recipe table keys on the internal food `Code`, not on smlmitzrach. The server resolves the code for you.
 
 ### compare_foods
 Side-by-side nutritional comparison of 2-5 foods with key difference highlights.
@@ -92,7 +96,7 @@ Add to your MCP client configuration:
   "mcpServers": {
     "israel-nutrition-mcp": {
       "command": "npx",
-      "args": ["-y", "israel-nutrition-mcp"]
+      "args": ["-y", "@skills-il/israel-nutrition-mcp"]
     }
   }
 }

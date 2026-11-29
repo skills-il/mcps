@@ -1,0 +1,113 @@
+{
+  "schemaVersion": "1.0",
+  "claims": [
+    {
+      "claim_id": "ckan-datastore-endpoint",
+      "claim": "data.gov.il exposes CKAN datastore_search at https://data.gov.il/api/3/action/datastore_search (snippet from a call with resource_id=5c726506-5c1e-43a7-94f7-24845dbde9c3&limit=1; the bare endpoint returns an HTML page).",
+      "source_url": "https://data.gov.il/api/3/action/datastore_search",
+      "raw_snippet": "{\"help\": \"https://data.gov.il/api/3/action/help_show?name=datastore_search\", \"success\": true",
+      "fetched_at": "2026-11-29T18:48:48Z",
+      "appears_in": [
+        "src/client.ts",
+        "README.md"
+      ]
+    },
+    {
+      "claim_id": "recipes-new-schema",
+      "claim": "The recipes resource 5c726506-5c1e-43a7-94f7-24845dbde9c3 now has text columns mmitzrach, mitzbsisi, mishkal, retention, ahuz, mida, kamut, is_visible (the old smlmitzrach/shmmarciv/smlmarciv/achuz_marciv are gone).",
+      "source_url": "https://data.gov.il/api/3/action/datastore_search?resource_id=5c726506-5c1e-43a7-94f7-24845dbde9c3&limit=1",
+      "raw_snippet": "\"records\": [{\"_id\":1,\"mmitzrach\":\"10\",\"mitzbsisi\":\"1607\",\"mishkal\":\"202\",\"retention\":\"521\",\"ahuz\":null,\"mida\":\"200\",\"kamut\":\"1\",\"is_visible\":\"1\"}]",
+      "fetched_at": "2026-11-29T18:48:48Z",
+      "appears_in": [
+        "src/client.ts",
+        "src/tools.ts",
+        "README.md"
+      ]
+    },
+    {
+      "claim_id": "recipes-old-filter-404",
+      "claim": "Filtering the recipes resource on the removed smlmitzrach column returns HTTP 404 with an HTML error page, which was the cause of the 'API request failed: 404 Not Found' error.",
+      "source_url": "https://data.gov.il/api/3/action/datastore_search?resource_id=5c726506-5c1e-43a7-94f7-24845dbde9c3&filters=%7B%22smlmitzrach%22%3A21810058%7D",
+      "raw_snippet": "<title>שגיאה",
+      "fetched_at": "2026-11-29T18:48:48Z",
+      "appears_in": [
+        "src/client.ts"
+      ]
+    },
+    {
+      "claim_id": "recipe-code-is-food-Code",
+      "claim": "Recipe mmitzrach 10 is the foods table internal Code 10 (smlmitzrach 56207228, bulgur with white beans and tomatoes), so recipes key on Code, not smlmitzrach.",
+      "source_url": "https://data.gov.il/api/3/action/datastore_search?resource_id=c3cb0630-0650-46c1-a068-82d575c094b2&filters=%7B%22Code%22%3A10%7D&fields=Code,smlmitzrach,english_name",
+      "raw_snippet": "\"records\": [{\"Code\":10,\"smlmitzrach\":56207228,\"english_name\":\"Bulgur, cooked with white beans and tomatoes\"}]",
+      "fetched_at": "2026-11-29T18:48:48Z",
+      "appears_in": [
+        "src/client.ts",
+        "README.md"
+      ]
+    },
+    {
+      "claim_id": "ingredient-code-is-food-Code",
+      "claim": "Recipe mitzbsisi 1607 is foods Code 1607 (smlmitzrach 41101130, white beans), so ingredient codes also key on Code.",
+      "source_url": "https://data.gov.il/api/3/action/datastore_search?resource_id=c3cb0630-0650-46c1-a068-82d575c094b2&filters=%7B%22Code%22%3A1607%7D&fields=Code,smlmitzrach,english_name",
+      "raw_snippet": "\"records\": [{\"Code\":1607,\"smlmitzrach\":41101130,\"english_name\":\"Beans, white, dried\"}]",
+      "fetched_at": "2026-11-29T18:48:48Z",
+      "appears_in": [
+        "src/client.ts",
+        "README.md"
+      ]
+    },
+    {
+      "claim_id": "mishkal-is-grams",
+      "claim": "Recipe mishkal is grams for the line: white beans 1 x mida 200 = 202, matching the serving-size table weight for Code 1607, mida 200.",
+      "source_url": "https://data.gov.il/api/3/action/datastore_search?resource_id=755d28c0-75f7-40e1-9c8c-ecdd106f9b2d&filters=%7B%22mmitzrach%22%3A%221607%22%2C%22mida%22%3A%22200%22%7D",
+      "raw_snippet": "\"records\": [{\"_id\":4309,\"mmitzrach\":\"1607\",\"mida\":\"200\",\"mishkal\":\"202\"}]",
+      "fetched_at": "2026-11-29T18:48:48Z",
+      "appears_in": [
+        "src/client.ts",
+        "src/tools.ts",
+        "README.md"
+      ]
+    },
+    {
+      "claim_id": "units-lookup-grams",
+      "claim": "Units resource 98fb46fe-e8de-4067-94d2-b0a8ea4269da maps smlmida to shmmida; 700 is grams.",
+      "source_url": "https://data.gov.il/api/3/action/datastore_search?resource_id=98fb46fe-e8de-4067-94d2-b0a8ea4269da&filters=%7B%22smlmida%22%3A%22700%22%7D",
+      "raw_snippet": "\"records\": [{\"_id\":39,\"smlmida\":\"700\",\"shmmida\":\"גרמים\"}]",
+      "fetched_at": "2026-11-29T18:48:48Z",
+      "appears_in": [
+        "src/client.ts"
+      ]
+    },
+    {
+      "claim_id": "units-lookup-cup",
+      "claim": "Units resource: 200 is a cup (כוס).",
+      "source_url": "https://data.gov.il/api/3/action/datastore_search?resource_id=98fb46fe-e8de-4067-94d2-b0a8ea4269da&filters=%7B%22smlmida%22%3A%22200%22%7D",
+      "raw_snippet": "\"records\": [{\"_id\":9,\"smlmida\":\"200\",\"shmmida\":\"כוס\"}]",
+      "fetched_at": "2026-11-29T18:48:48Z",
+      "appears_in": [
+        "src/client.ts",
+        "README.md"
+      ]
+    },
+    {
+      "claim_id": "package-name",
+      "claim": "The Tzameret dataset package on data.gov.il is nutrition-database (the old README link /dataset/tzameret is a 404).",
+      "source_url": "https://data.gov.il/api/3/action/package_show?id=nutrition-database",
+      "raw_snippet": "\"name\": \"nutrition-database\"",
+      "fetched_at": "2026-11-29T18:48:48Z",
+      "appears_in": [
+        "README.md"
+      ]
+    },
+    {
+      "claim_id": "dataset-page",
+      "claim": "Dataset page link used in README.",
+      "source_url": "https://data.gov.il/dataset/nutrition-database",
+      "raw_snippet": "\"name\": \"nutrition-database\"",
+      "fetched_at": "2026-11-29T18:48:48Z",
+      "appears_in": [
+        "README.md"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "cycles": [
+    {
+      "version": "1.0.2",
+      "date": "2026-11-29",
+      "lessons": [
+        "get_recipe_ingredients was dead: the recipes resource columns were renamed (smlmitzrach/shmmarciv/smlmarciv/achuz_marciv -> mmitzrach/mitzbsisi/mishkal/retention/ahuz/mida/kamut/is_visible) and data.gov.il answers a filter on an unknown column with an HTML 404, surfaced as 'API request failed: 404 Not Found'.",
+        "The new recipe table keys on the foods table internal Code, not smlmitzrach (verified: mmitzrach 10 = Code 10 = smlmitzrach 56207228). The tool still takes smlmitzrach, resolves it to Code, then joins ingredient Codes back to names and smlmitzrach codes, and mida to unit names via the UNITS resource 98fb46fe.",
+        "mishkal = grams for the line (cross-checked against the serving-size table). The database no longer publishes a per-ingredient percentage for most rows (ahuz filled on 244 of 8324 rows, meaning undocumented), so the share shown is computed from grams and labelled as such.",
+        "Added AbortSignal.timeout(30s) to fetch; server version was hardcoded 1.0.0, now 1.0.2.",
+        "README: dataset link /dataset/tzameret was 404, now /dataset/nutrition-database; Configuration example used the unscoped package name.",
+        "Deferred: retention factor codes and is_visible=0 rows (66) are not decoded; the column-structure xlsx (resource 22612122) is behind a 403 for curl, so semantics were inferred from cross-table joins only.",
+        "Deferred: search_foods ranking is not by relevance (חומוס returns snacks and stews first); README '74 nutritional components' vs ~40 shown by get_nutrition not re-checked.",
+        "Lesson: data.gov.il renames columns without changing resource ids. A schema probe (datastore_search limit=1, fields[]) per resource belongs in CI.",
+        "Review deferred: recipe query takes 200 rows, ignores is_visible and retention."
+      ]
+    }
+  ]
+}

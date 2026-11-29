@@ -11,6 +11,8 @@ export const RESOURCE_IDS = {
   RECIPES: "5c726506-5c1e-43a7-94f7-24845dbde9c3",
   /** Weight per unit per food item (serving sizes) */
   SERVING_SIZES: "755d28c0-75f7-40e1-9c8c-ecdd106f9b2d",
+  /** Unit-of-measure lookup (smlmida code -> shmmida Hebrew name) */
+  UNITS: "98fb46fe-e8de-4067-94d2-b0a8ea4269da",
 } as const;
 
 const BASE_URL = "https://data.gov.il/api/3/action/datastore_search";
@@ -111,15 +113,47 @@ export interface FoodRecord {
   [key: string]: unknown;
 }
 
-/** Shape of a recipe ingredient record */
+/**
+ * Shape of a recipe ingredient record (resource RECIPES), as seen live on
+ * 2026-11-29. Every column is text. The old columns (smlmitzrach, shmmarciv,
+ * smlmarciv, achuz_marciv) no longer exist.
+ *  - mmitzrach: the recipe's internal food `Code` (NOT smlmitzrach)
+ *  - mitzbsisi: the ingredient's internal food `Code`
+ *  - mishkal:   grams of this ingredient line (kamut x weight of one mida unit)
+ *  - mida:      unit code, resolved via the UNITS resource (smlmida -> shmmida)
+ *  - kamut:     number of units
+ *  - ahuz:      a percentage, filled on only 244 of 8324 rows (2026-11-29); meaning not documented
+ *  - retention: retention-factor code (not decoded here)
+ */
 export interface RecipeRecord {
   _id: number;
-  smlmitzrach: number;
-  shmmitzrach: string;
-  smlmarciv: number;
-  shmmarciv: string;
-  achuz_marciv: number;
-  [key: string]: unknown;
+  mmitzrach: string;
+  mitzbsisi: string;
+  mishkal: string | null;
+  retention: string | null;
+  ahuz: string | null;
+  mida: string | null;
+  kamut: string | null;
+  is_visible: string | null;
+}
+
+/** A recipe ingredient with its food name and unit name resolved. */
+export interface RecipeIngredient {
+  /** Internal food Code of the ingredient */
+  internal_code: number;
+  /** Public smlmitzrach code (usable with get_nutrition), if found */
+  food_code: number | null;
+  name_he: string | null;
+  name_en: string | null;
+  grams: number | null;
+  quantity: number | null;
+  unit: string | null;
+  ahuz: number | null;
+}
+
+export interface RecipeResult {
+  recipe: { food_code: number; internal_code: number; name_he: string; name_en: string | null } | null;
+  ingredients: RecipeIngredient[];
 }
 
 /** CKAN Datastore API response wrapper */
@@ -154,6 +188,7 @@ async function datastoreSearch<T>(params: {
   q?: string;
   filters?: Record<string, unknown>;
   sort?: string;
+  fields?: string[];
   limit?: number;
   offset?: number;
 }): Promise<{ records: T[]; total: number }> {
@@ -171,6 +206,9 @@ async function datastoreSearch<T>(params: {
   if (params.sort) {
     url.searchParams.set("sort", params.sort);
   }
+  if (params.fields && params.fields.length > 0) {
+    url.searchParams.set("fields", params.fields.join(","));
+  }
   if (params.limit !== undefined) {
     url.searchParams.set("limit", String(params.limit));
   }
@@ -178,7 +216,7 @@ async function datastoreSearch<T>(params: {
     url.searchParams.set("offset", String(params.offset));
   }
 
-  const response = await fetch(url.toString());
+  const response = await fetch(url.toString(), { signal: AbortSignal.timeout(30_000) });
 
   if (!response.ok) {
     throw new Error(
@@ -242,18 +280,83 @@ export async function getFoodsByCodes(
   return results;
 }
 
+function toNum(v: unknown): number | null {
+  if (v === null || v === undefined || v === "") return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+}
+
+/** Unit code for grams in the UNITS resource (smlmida 700 = גרמים). */
+const GRAMS_UNIT_CODE = "700";
+
+let unitCache: Map<string, string> | null = null;
+
+/** Load the unit-of-measure lookup once (about 108 rows). */
+async function getUnitNames(): Promise<Map<string, string>> {
+  if (unitCache) return unitCache;
+  const result = await datastoreSearch<{ smlmida: string; shmmida: string }>({
+    resourceId: RESOURCE_IDS.UNITS,
+    limit: 1000,
+  });
+  unitCache = new Map(result.records.map((r) => [String(r.smlmida), r.shmmida]));
+  return unitCache;
+}
+
 /**
- * Get recipe ingredients for a food item
+ * Get recipe ingredients for a food item, by its public smlmitzrach code.
+ *
+ * The recipes resource keys on the internal food `Code`, so this resolves
+ * smlmitzrach -> Code first, then joins ingredient Codes back to food names
+ * and unit codes to unit names.
  */
 export async function getRecipeIngredients(
   foodCode: number
-): Promise<RecipeRecord[]> {
-  const result = await datastoreSearch<RecipeRecord>({
+): Promise<RecipeResult> {
+  const food = await getFoodByCode(foodCode);
+  if (!food) return { recipe: null, ingredients: [] };
+
+  const recipe = {
+    food_code: foodCode,
+    internal_code: Number(food.Code),
+    name_he: food.shmmitzrach,
+    name_en: typeof food.english_name === "string" ? food.english_name : null,
+  };
+
+  const rows = await datastoreSearch<RecipeRecord>({
     resourceId: RESOURCE_IDS.RECIPES,
-    filters: { smlmitzrach: foodCode },
-    limit: 100,
+    filters: { mmitzrach: String(food.Code) },
+    limit: 200,
   });
-  return result.records;
+  if (rows.records.length === 0) return { recipe, ingredients: [] };
+
+  const codes = [...new Set(rows.records.map((r) => toNum(r.mitzbsisi)).filter((c): c is number => c !== null))];
+  const [foods, units] = await Promise.all([
+    datastoreSearch<FoodRecord>({
+      resourceId: RESOURCE_IDS.FOODS,
+      filters: { Code: codes },
+      fields: ["Code", "smlmitzrach", "shmmitzrach", "english_name"],
+      limit: codes.length + 10,
+    }),
+    getUnitNames(),
+  ]);
+  const byCode = new Map(foods.records.map((f) => [Number(f.Code), f]));
+
+  const ingredients: RecipeIngredient[] = rows.records.map((r) => {
+    const code = toNum(r.mitzbsisi) ?? 0;
+    const f = byCode.get(code);
+    return {
+      internal_code: code,
+      food_code: f ? Number(f.smlmitzrach) : null,
+      name_he: f?.shmmitzrach ?? null,
+      name_en: f && typeof f.english_name === "string" ? f.english_name : null,
+      grams: toNum(r.mishkal),
+      quantity: r.mida === GRAMS_UNIT_CODE ? null : toNum(r.kamut),
+      // mida 700 is "גרמים" (grams): the quantity just repeats the gram weight.
+      unit: r.mida && r.mida !== GRAMS_UNIT_CODE ? units.get(String(r.mida)) ?? null : null,
+      ahuz: toNum(r.ahuz),
+    };
+  });
+  return { recipe, ingredients };
 }
 
 /**
