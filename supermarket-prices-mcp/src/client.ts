@@ -3,7 +3,7 @@
  *
  * Data sources:
  * - Shufersal: https://prices.shufersal.co.il/ (web scraping, HTML pages)
- * - PublishPrice-based chains: https://prices.{chain}.co.il/ (web)
+ * - PublishPrice-based chains: e.g. https://prices.carrefour.co.il/ (web)
  * - Cerberus-based chains: FTP at url.retail.publishedprices.co.il
  *
  * This client handles the web-based sources. FTP-based chains are documented
@@ -98,12 +98,33 @@ async function decodeBody(response: Response, what: string): Promise<string> {
   }
   // gzip magic bytes 0x1f 0x8b -> inflate before decoding (zip-bomb guard re-checks size)
   if (buffer.length >= 2 && buffer[0] === 0x1f && buffer[1] === 0x8b) {
-    buffer = gunzipSync(buffer);
+    // maxOutputLength stops a gzip bomb before it is fully inflated into memory.
+    try {
+      buffer = gunzipSync(buffer, { maxOutputLength: MAX_RESPONSE_SIZE + 1 });
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code === "ERR_BUFFER_TOO_LARGE") {
+        throw new Error(`Decompressed ${what} too large: exceeds ${MAX_RESPONSE_SIZE} byte limit`);
+      }
+      throw e;
+    }
     if (buffer.byteLength > MAX_RESPONSE_SIZE) {
       throw new Error(`Decompressed ${what} too large: ${buffer.byteLength} bytes exceeds ${MAX_RESPONSE_SIZE} byte limit`);
     }
   }
-  return new TextDecoder().decode(buffer);
+  return decodeText(buffer);
+}
+
+/** Decode bytes honouring a UTF-16 / UTF-8 byte-order mark. Carrefour's Stores
+ *  file is published as UTF-16LE (BOM FF FE), not UTF-8, so a fixed UTF-8
+ *  decoder turns it into garbage. */
+export function decodeText(buffer: Uint8Array): string {
+  if (buffer.length >= 2 && buffer[0] === 0xff && buffer[1] === 0xfe) {
+    return new TextDecoder("utf-16le").decode(buffer.subarray(2));
+  }
+  if (buffer.length >= 2 && buffer[0] === 0xfe && buffer[1] === 0xff) {
+    return new TextDecoder("utf-16be").decode(buffer.subarray(2));
+  }
+  return new TextDecoder("utf-8").decode(buffer);
 }
 
 export async function fetchText(url: string): Promise<string> {
@@ -131,7 +152,29 @@ export async function fetchXml(url: string): Promise<string> {
 }
 
 /**
- * Parse a simple XML string to extract values for given tag names.
+ * Find the next opening tag `<name` whose name ends exactly there (followed by
+ * `>`, `/` or whitespace). A bare indexOf would let `<Promotion` match
+ * `<Promotions>` / `<PromotionID>`, and `<PromotionStartDate` match
+ * `<PromotionStartDateTime>`. `lower` must be the lower-cased source and
+ * `name` lower-case.
+ */
+function findOpenTag(lower: string, name: string, from: number): number {
+  const open = `<${name}`;
+  let pos = from;
+  while (true) {
+    const i = lower.indexOf(open, pos);
+    if (i === -1) return -1;
+    const next = lower.charAt(i + open.length);
+    if (next === ">" || next === "/" || next === " " || next === "\t" || next === "\n" || next === "\r") {
+      return i;
+    }
+    pos = i + open.length;
+  }
+}
+
+/**
+ * Parse a simple XML string to extract values for given tag names (exact,
+ * case-insensitive). Self-closing tags (`<PromotionStartHour />`) yield "".
  * This is a lightweight parser for the standardized Israeli supermarket XML format.
  * It does not depend on any XML library - the format is well-defined by government regulation.
  */
@@ -141,19 +184,54 @@ export function extractXmlElements(
 ): string[] {
   const results: string[] = [];
   const lowerXml = xml.toLowerCase();
-  const openTag = `<${tagName.toLowerCase()}`;
-  const closeTag = `</${tagName.toLowerCase()}>`;
+  const name = tagName.toLowerCase();
+  const closeTag = `</${name}>`;
   let pos = 0;
 
   while (pos < lowerXml.length) {
-    const start = lowerXml.indexOf(openTag, pos);
+    const start = findOpenTag(lowerXml, name, pos);
     if (start === -1) break;
     const gtPos = xml.indexOf(">", start);
     if (gtPos === -1) break;
+    if (xml.charAt(gtPos - 1) === "/") {
+      results.push("");
+      pos = gtPos + 1;
+      continue;
+    }
     const contentStart = gtPos + 1;
     const end = lowerXml.indexOf(closeTag, contentStart);
     if (end === -1) break;
     results.push(xml.slice(contentStart, end).trim());
+    pos = end + closeTag.length;
+  }
+
+  return results;
+}
+
+/**
+ * Return the raw inner content of each repeated `<blockTag>` element
+ * (exact tag match, so `Promotion` never matches `<Promotions>`).
+ */
+export function extractXmlBlockContents(xml: string, blockTag: string): string[] {
+  const results: string[] = [];
+  const lowerXml = xml.toLowerCase();
+  const name = blockTag.toLowerCase();
+  const closeTag = `</${name}>`;
+  let pos = 0;
+
+  while (pos < lowerXml.length) {
+    const start = findOpenTag(lowerXml, name, pos);
+    if (start === -1) break;
+    const gtPos = xml.indexOf(">", start);
+    if (gtPos === -1) break;
+    if (xml.charAt(gtPos - 1) === "/") {
+      pos = gtPos + 1;
+      continue;
+    }
+    const contentStart = gtPos + 1;
+    const end = lowerXml.indexOf(closeTag, contentStart);
+    if (end === -1) break;
+    results.push(xml.slice(contentStart, end));
     pos = end + closeTag.length;
   }
 
@@ -169,22 +247,7 @@ export function extractXmlBlocks(
   fields: string[]
 ): Record<string, string>[] {
   const results: Record<string, string>[] = [];
-  const lowerXml = xml.toLowerCase();
-  const openTag = `<${blockTag.toLowerCase()}`;
-  const closeTag = `</${blockTag.toLowerCase()}>`;
-  let pos = 0;
-
-  while (pos < lowerXml.length) {
-    const start = lowerXml.indexOf(openTag, pos);
-    if (start === -1) break;
-    const gtPos = xml.indexOf(">", start);
-    if (gtPos === -1) break;
-    const contentStart = gtPos + 1;
-    const end = lowerXml.indexOf(closeTag, contentStart);
-    if (end === -1) break;
-    const blockContent = xml.slice(contentStart, end);
-    pos = end + closeTag.length;
-
+  for (const blockContent of extractXmlBlockContents(xml, blockTag)) {
     const record: Record<string, string> = {};
     for (const field of fields) {
       const vals = extractXmlElements(blockContent, field);
@@ -192,28 +255,26 @@ export function extractXmlBlocks(
         record[field] = vals[0];
       }
     }
-
     if (Object.keys(record).length > 0) {
       results.push(record);
     }
   }
-
   return results;
 }
 
 /**
  * Extract blocks between matching open/close HTML/XML tags using string search.
- * Returns the full inner content of each block (including nested tags).
+ * Returns the full outer content of each block (including nested tags).
  */
 export function extractHtmlBlocks(html: string, tagName: string): string[] {
   const results: string[] = [];
   const lowerHtml = html.toLowerCase();
-  const openTag = `<${tagName.toLowerCase()}`;
-  const closeTag = `</${tagName.toLowerCase()}>`;
+  const name = tagName.toLowerCase();
+  const closeTag = `</${name}>`;
   let pos = 0;
 
   while (pos < lowerHtml.length) {
-    const start = lowerHtml.indexOf(openTag, pos);
+    const start = findOpenTag(lowerHtml, name, pos);
     if (start === -1) break;
     const gtPos = html.indexOf(">", start);
     if (gtPos === -1) break;

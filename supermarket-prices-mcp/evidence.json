@@ -1,0 +1,335 @@
+{
+  "schemaVersion": "1.0",
+  "claims": [
+    {
+      "claim_id": "fname-shufersal",
+      "claim": "Shufersal file names are {Type}{ChainID}-{SubChainID}-{StoreID}-{YYYYMMDD}-{HHMMSS}; the 13-digit chain ID precedes the date, so a bare 8-digit regex hit the chain ID.",
+      "source_url": "https://prices.shufersal.co.il/FileObject/UpdateCategory?catID=2&storeId=0&sort=Time&sortdir=DESC",
+      "raw_snippet": "PriceFull7290027600007-001-357-20261129-034000</td>",
+      "fetched_at": "2026-11-29T18:42:00Z",
+      "appears_in": [
+        "src/tools.ts",
+        "README.md"
+      ]
+    },
+    {
+      "claim_id": "fname-shufersal-stores",
+      "claim": "Shufersal Stores file name carries a truncated 3-digit time after the date.",
+      "source_url": "https://prices.shufersal.co.il/FileObject/UpdateCategory?catID=5&storeId=0&sort=Time&sortdir=DESC",
+      "raw_snippet": "Stores7290027600007-000-20261129-020</td>",
+      "fetched_at": "2026-11-29T18:42:00Z",
+      "appears_in": [
+        "src/tools.ts"
+      ]
+    },
+    {
+      "claim_id": "fname-carrefour",
+      "claim": "Carrefour/Yeinot Bitan file names use the same chain-sub-store-YYYYMMDD-HHMMSS layout; the portal embeds them in a const files array under const path.",
+      "source_url": "https://prices.carrefour.co.il/",
+      "raw_snippet": "{\"name\":\"Price7290055700007-001-002-20261129-080001.gz\"",
+      "fetched_at": "2026-11-29T18:42:00Z",
+      "appears_in": [
+        "src/tools.ts"
+      ]
+    },
+    {
+      "claim_id": "carrefour-path",
+      "claim": "Carrefour listing exposes the date folder as const path.",
+      "source_url": "https://prices.carrefour.co.il/",
+      "raw_snippet": "const path = '20261129'",
+      "fetched_at": "2026-11-29T18:42:00Z",
+      "appears_in": [
+        "src/tools.ts"
+      ]
+    },
+    {
+      "claim_id": "fname-cerberus-legacy",
+      "claim": "Some Cerberus FTP files use the older {type}{ChainID}-{StoreID}-{YYYYMMDDHHmm} form.",
+      "source_url": "ftp://url.retail.publishedprices.co.il/ (user RamiLevi)",
+      "raw_snippet": "pricefull7290058140886-039-202610120515.gz",
+      "fetched_at": "2026-11-29T18:42:00Z",
+      "appears_in": [
+        "src/tools.ts"
+      ]
+    },
+    {
+      "claim_id": "fname-cerberus",
+      "claim": "Current Cerberus FTP files (Rami Levy) use {Type}{ChainID}-{Sub}-{Store}-{YYYYMMDD}-{HHMMSS}.",
+      "source_url": "ftp://url.retail.publishedprices.co.il/ (user RamiLevi)",
+      "raw_snippet": "PriceFull7290058140886-001-001-20261129-001017.gz",
+      "fetched_at": "2026-11-29T18:42:00Z",
+      "appears_in": [
+        "src/tools.ts"
+      ]
+    },
+    {
+      "claim_id": "fname-cerberus-stores",
+      "claim": "Cerberus Stores files (Osher Ad) are .xml named Stores{ChainID}-000-{YYYYMMDD}-{HHMMSS}.",
+      "source_url": "ftp://url.retail.publishedprices.co.il/ (user osherad)",
+      "raw_snippet": "Stores7290103152017-000-20261127-080500.xml",
+      "fetched_at": "2026-11-29T18:42:00Z",
+      "appears_in": [
+        "src/tools.ts"
+      ]
+    },
+    {
+      "claim_id": "shufersal-city-code",
+      "claim": "Shufersal Stores <City> is a numeric CBS locality code (2530 = Be'er Ya'aqov), and the zip element is ZIPCode.",
+      "source_url": "https://pricesprodpublic.blob.core.windows.net/stores/Stores7290027600007-000-20261129-020.gz (signed URL from the listing)",
+      "raw_snippet": "<StoreID>756</StoreID><BikoretNo>7</BikoretNo><StoreType>1</StoreType><StoreName>שלי באר יעקב</StoreName><Address>17 יצחק שמיר</Address><City>2530</City><ZIPCode>7030336</ZIPCode>",
+      "fetched_at": "2026-11-29T18:42:00Z",
+      "appears_in": [
+        "src/tools.ts",
+        "README.md"
+      ]
+    },
+    {
+      "claim_id": "carrefour-city-code",
+      "claim": "Carrefour Stores <City> is also a numeric CBS code (7100 = Ashqelon).",
+      "source_url": "https://prices.carrefour.co.il/20261129/Stores7290055700007-000-20261129-000100.xml",
+      "raw_snippet": "<StoreName>קרפור מרקט  אשקלון חאן</StoreName><Address>הרצל 33</Address><City>7100</City>",
+      "fetched_at": "2026-11-29T18:42:00Z",
+      "appears_in": [
+        "src/tools.ts",
+        "README.md"
+      ]
+    },
+    {
+      "claim_id": "carrefour-utf16",
+      "claim": "Carrefour's Stores file is served as UTF-16LE with a BOM; decoded as UTF-8 it yields 0 <Store> elements, as UTF-16LE 147.",
+      "source_url": "https://prices.carrefour.co.il/20261129/Stores7290055700007-000-20261129-000100.xml",
+      "raw_snippet": "bom ff fe utf8 <store> matches: 0 utf16: 147",
+      "fetched_at": "2026-11-29T18:42:00Z",
+      "appears_in": [
+        "src/client.ts",
+        "src/tools.ts",
+        "README.md"
+      ]
+    },
+    {
+      "claim_id": "cbs-localities",
+      "claim": "data.gov.il resource 8f714b6f-c35c-4b40-a0e7-547b675eee0e (dataset citiesandsettelments) lists CBS localities with fields city_code, city_name_he, city_name_en; 5000 = Tel Aviv - Yafo, 4000 = Haifa, 3000 = Jerusalem.",
+      "source_url": "https://data.gov.il/api/3/action/datastore_search?resource_id=8f714b6f-c35c-4b40-a0e7-547b675eee0e&limit=5000",
+      "raw_snippet": "\"city_code\":5000,\"city_name_he\":\"תל אביב - יפו\",\"city_name_en\":\"TEL AVIV - YAFO\"",
+      "fetched_at": "2026-11-29T18:42:00Z",
+      "appears_in": [
+        "src/localities.ts",
+        "src/tools.ts",
+        "README.md"
+      ]
+    },
+    {
+      "claim_id": "promo-header-fields",
+      "claim": "Live PromoFull uses PromotionID, PromotionStartDateTime/PromotionEndDateTime (not PromotionStartDate/EndDate).",
+      "source_url": "https://prices.shufersal.co.il/FileObject/UpdateCategory?catID=4&storeId=0&sort=Time&sortdir=DESC",
+      "raw_snippet": "ltipleDiscounts>1</AllowMultipleDiscounts>\n      <PromotionID>667573</PromotionID>\n      <PromotionDescription>קופון דבש לחיץ 500 גרם - מתנה</PromotionDescription>\n      <PromotionStartDateTime>2014-07-16T00:00:00.000</PromotionStartDateTime>",
+      "fetched_at": "2026-11-29T18:42:00Z",
+      "appears_in": [
+        "src/tools.ts",
+        "README.md"
+      ]
+    },
+    {
+      "claim_id": "promo-nested-fields",
+      "claim": "DiscountType and MinPurchaseAmount sit on <Group>; MinQty, DiscountRate, DiscountedPrice, RewardType sit on each <PromotionItem>.",
+      "source_url": "https://prices.shufersal.co.il/FileObject/UpdateCategory?catID=4&storeId=0&sort=Time&sortdir=DESC",
+      "raw_snippet": "         <GroupID>1</GroupID>\n          <MinPurchaseAmount></MinPurchaseAmount>\n          <DiscountType>0</DiscountType>\n          <PromotionItems>\n            <PromotionItem>\n              <ItemCode>7296073173045</ItemCode>\n              <ItemType>1</ItemType>\n              <RewardType>2</RewardType>\n              <MinQty>1.00</MinQty>\n              <MaxQty></MaxQty>\n              <DiscountRate>100</DiscountRate>\n              <DiscountedPrice>0.00</DiscountedPrice>\n       ",
+      "fetched_at": "2026-11-29T18:42:00Z",
+      "appears_in": [
+        "src/tools.ts",
+        "README.md"
+      ]
+    },
+    {
+      "claim_id": "promo-clubid-0",
+      "claim": "Shufersal ClubID 0 is labelled \"all customers\".",
+      "source_url": "https://prices.shufersal.co.il/FileObject/UpdateCategory?catID=4&storeId=0&sort=Time&sortdir=DESC",
+      "raw_snippet": "<ClubID>0 - כלל הלקוחות</ClubID>",
+      "fetched_at": "2026-11-29T18:42:00Z",
+      "appears_in": [
+        "src/tools.ts"
+      ]
+    },
+    {
+      "claim_id": "discountrate-percent",
+      "claim": "DiscountRate is a percent in plain units: Shufersal item 6935325410118 shelf 5.90, promo 5.61, DiscountRate 5 (computed 4.92% off, labelled \"5% הנחה\"); Carrefour 3560071363918 shelf 5.90, MinQty 2, DiscountedPrice 8.00, DiscountRate 32.20 (computed 32.2% off, i.e. 2 for 8 ILS). A rate of 100 with DiscountedPrice 0.00 is a free gift (\"מתנה\").",
+      "source_url": "computed from the Shufersal store 357 and Carrefour store 002 PromoFull + PriceFull files of 2026-11-29",
+      "raw_snippet": "shuf 6935325410118 RT 2 qty 1.00 base 5.9 promo 5.61 rate 5 computed% 4.92\ncar_ 3560071363918 RT 1 qty 2 base 5.9 promo 8.00 rate 32.20 computed% 32.2",
+      "fetched_at": "2026-11-29T18:42:00Z",
+      "appears_in": [
+        "src/tools.ts",
+        "README.md"
+      ]
+    },
+    {
+      "claim_id": "promo-5pct-desc",
+      "claim": "Shufersal promotion text \"5% הנחה\" carries DiscountRate 5.",
+      "source_url": "https://prices.shufersal.co.il/FileObject/UpdateCategory?catID=4&storeId=0&sort=Time&sortdir=DESC",
+      "raw_snippet": "<PromotionDescription>תו זהב 5% הנחה מותג שופרסל</PromotionDescription>",
+      "fetched_at": "2026-11-29T18:42:00Z",
+      "appears_in": [
+        "test/parsing.test.mjs"
+      ]
+    },
+    {
+      "claim_id": "promo-2for16",
+      "claim": "Multi-buy example: \"2ב16\" = 2 for 16.00 ILS (MinQty 2.00, DiscountedPrice 16.00).",
+      "source_url": "https://prices.shufersal.co.il/FileObject/UpdateCategory?catID=4&storeId=0&sort=Time&sortdir=DESC",
+      "raw_snippet": "<PromotionDescription>2ב16 קמח חיטה מנופה תופח/חלה/עוגה 1</PromotionDescription>",
+      "fetched_at": "2026-11-29T18:42:00Z",
+      "appears_in": [
+        "README.md"
+      ]
+    },
+    {
+      "claim_id": "promo-free",
+      "claim": "Gift coupons publish DiscountRate 100 with DiscountedPrice 0.00 (100% off).",
+      "source_url": "https://prices.shufersal.co.il/FileObject/UpdateCategory?catID=4&storeId=0&sort=Time&sortdir=DESC",
+      "raw_snippet": "<DiscountRate>100</DiscountRate>\n              <DiscountedPrice>0.00</DiscountedPrice>",
+      "fetched_at": "2026-11-29T18:42:00Z",
+      "appears_in": [
+        "src/tools.ts"
+      ]
+    },
+    {
+      "claim_id": "promo-carrefour-2for8",
+      "claim": "Carrefour baguette promo: MinQty 2, DiscountRate 32.20, DiscountedPrice 8.00 (2 for 8 ILS, 32.2% off).",
+      "source_url": "https://prices.carrefour.co.il/20261129/PromoFull7290055700007-001-002-20261129-130715.gz",
+      "raw_snippet": "<MinQty>2</MinQty>\n              <MaxQty/>\n              <DiscountRate>32.20</DiscountRate>\n              <DiscountedPrice>8.00</DiscountedPrice>",
+      "fetched_at": "2026-11-29T18:42:00Z",
+      "appears_in": [
+        "README.md",
+        "src/tools.ts"
+      ]
+    },
+    {
+      "claim_id": "price-update-time",
+      "claim": "PriceFull items carry PriceUpdateTime (not PriceUpdateDate), which is why compare_prices showed \"Updated: N/A\".",
+      "source_url": "https://prices.shufersal.co.il/FileObject/UpdateCategory?catID=2&storeId=0&sort=Time&sortdir=DESC",
+      "raw_snippet": "<PriceUpdateTime>2025-12-30T07:37:00</PriceUpdateTime>",
+      "fetched_at": "2026-11-29T18:42:00Z",
+      "appears_in": [
+        "src/tools.ts",
+        "README.md"
+      ]
+    },
+    {
+      "claim_id": "price-manufacture-name",
+      "claim": "Manufacturer element is ManufactureName (and ManufactureItemDescription), not ManufacturerName.",
+      "source_url": "https://prices.shufersal.co.il/FileObject/UpdateCategory?catID=2&storeId=0&sort=Time&sortdir=DESC",
+      "raw_snippet": "<ManufactureName>האנאובר פודס קורפורשיין</ManufactureName>",
+      "fetched_at": "2026-11-29T18:42:00Z",
+      "appears_in": [
+        "src/tools.ts",
+        "README.md"
+      ]
+    },
+    {
+      "claim_id": "price-update-time-carrefour",
+      "claim": "Carrefour PriceFull uses the same PriceUpdateTime element.",
+      "source_url": "https://prices.carrefour.co.il/20261129/PriceFull7290055700007-001-002-20261129-130547.gz",
+      "raw_snippet": "<PriceUpdateTime>2026-06-28T09:10:13.000</PriceUpdateTime>",
+      "fetched_at": "2026-11-29T18:42:00Z",
+      "appears_in": [
+        "src/tools.ts"
+      ]
+    },
+    {
+      "claim_id": "scraper-pip",
+      "claim": "The OpenIsraeliSupermarkets scraper installs as il-supermarket-scraper (il-supermarket-scarper is a 404 on PyPI); the import name is il_supermarket_scarper.",
+      "source_url": "https://raw.githubusercontent.com/OpenIsraeliSupermarkets/israeli-supermarket-scarpers/main/README.md",
+      "raw_snippet": "python3 -m pip install il-supermarket-scraper",
+      "fetched_at": "2026-11-29T18:42:00Z",
+      "appears_in": [
+        "src/tools.ts",
+        "README.md"
+      ]
+    },
+    {
+      "claim_id": "scraper-names",
+      "claim": "enabled_scrapers takes ScraperFactory names such as RAMI_LEVY, OSHER_AD, YAYNO_BITAN_AND_CARREFOUR, not FTP usernames.",
+      "source_url": "https://raw.githubusercontent.com/OpenIsraeliSupermarkets/israeli-supermarket-scarpers/main/README.md",
+      "raw_snippet": "`BAREKET`, `YAYNO_BITAN_AND_CARREFOUR`, `COFIX`, `CITY_MARKET_KIRYATGAT`, `CITY_MARKET_SHOPS`, `DO",
+      "fetched_at": "2026-11-29T18:42:00Z",
+      "appears_in": [
+        "src/tools.ts"
+      ]
+    },
+    {
+      "claim_id": "scraper-import",
+      "claim": "Import line from the scraper README.",
+      "source_url": "https://raw.githubusercontent.com/OpenIsraeliSupermarkets/israeli-supermarket-scarpers/main/README.md",
+      "raw_snippet": "from il_supermarket_scarper import ScarpingTask",
+      "fetched_at": "2026-11-29T18:42:00Z",
+      "appears_in": [
+        "src/tools.ts"
+      ]
+    },
+    {
+      "claim_id": "gh-org",
+      "claim": "OpenIsraeliSupermarkets GitHub org exists.",
+      "source_url": "https://github.com/OpenIsraeliSupermarkets",
+      "raw_snippet": "\"html_url\": \"https://github.com/OpenIsraeliSupermarkets\"",
+      "fetched_at": "2026-11-29T18:42:00Z",
+      "appears_in": [
+        "src/tools.ts",
+        "src/index.ts",
+        "README.md"
+      ]
+    },
+    {
+      "claim_id": "gh-parsers",
+      "claim": "Parser repo exists.",
+      "source_url": "https://github.com/OpenIsraeliSupermarkets/israeli-supermarket-parsers",
+      "raw_snippet": "\"html_url\": \"https://github.com/OpenIsraeliSupermarkets/israeli-supermarket-parsers\"",
+      "fetched_at": "2026-11-29T18:42:00Z",
+      "appears_in": [
+        "README.md"
+      ]
+    },
+    {
+      "claim_id": "gh-scrapers",
+      "claim": "Scraper repo exists.",
+      "source_url": "https://github.com/OpenIsraeliSupermarkets/israeli-supermarket-scarpers",
+      "raw_snippet": "\"html_url\": \"https://github.com/OpenIsraeliSupermarkets/israeli-supermarket-scarpers\"",
+      "fetched_at": "2026-11-29T18:42:00Z",
+      "appears_in": [
+        "README.md"
+      ]
+    },
+    {
+      "claim_id": "kaggle",
+      "claim": "Kaggle dataset page resolves (HTTP 200); the page canonical URL is as cited.",
+      "source_url": "https://www.kaggle.com/datasets/erlichsefi/israeli-supermarkets-2024",
+      "raw_snippet": "https://www.kaggle.com/datasets/erlichsefi/israeli-supermarkets-2024",
+      "fetched_at": "2026-11-29T18:42:00Z",
+      "appears_in": [
+        "src/tools.ts",
+        "src/index.ts",
+        "README.md"
+      ]
+    },
+    {
+      "claim_id": "shufersal-portal",
+      "claim": "Shufersal price portal listing page (links point to the pricesprodpublic Azure CDN).",
+      "source_url": "https://prices.shufersal.co.il/",
+      "raw_snippet": "href=\"https://pricesprodpublic.blob.core.windows.net/stores/",
+      "fetched_at": "2026-11-29T18:42:00Z",
+      "appears_in": [
+        "src/tools.ts",
+        "src/client.ts"
+      ]
+    },
+    {
+      "claim_id": "carrefour-portal",
+      "claim": "Carrefour/Yeinot Bitan price portal.",
+      "source_url": "https://prices.carrefour.co.il/",
+      "raw_snippet": "const files = [",
+      "fetched_at": "2026-11-29T18:42:00Z",
+      "appears_in": [
+        "src/tools.ts",
+        "src/client.ts"
+      ]
+    }
+  ]
+}

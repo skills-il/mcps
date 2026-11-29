@@ -1,0 +1,24 @@
+{
+  "cycles": [
+    {
+      "version": "1.3.0",
+      "date": "2026-11-29",
+      "lessons": [
+        "File dates: /(\\d{8})/ matched the first 8 digits of the 13-digit chain ID. Parse after stripping {Type}{ChainID}; live formats are -YYYYMMDD-HHMMSS (Shufersal, Carrefour, Cerberus), -YYYYMMDD-HHM (Shufersal Stores listing, truncated) and -YYYYMMDDHHmm (older Cerberus).",
+        "Stores <City> is a numeric CBS locality code in both direct-access chains (Shufersal 416/416 numeric, Carrefour 147/147). A CBS snapshot (data.gov.il resource 8f714b6f..., 1316 rows) is embedded in src/localities.ts; regenerate it if CBS adds localities. 5 Shufersal codes (10018, 10044, 10098, 1306, 50) are not in the snapshot and show raw.",
+        "The XML helpers used bare indexOf('<tag'), so 'PromotionStartDate' never matched 'PromotionStartDateTime' and 'Promotion' matched '<Promotions>'. They now require an exact tag-name boundary and treat self-closing tags as empty. Any field name added later must be the exact live element name.",
+        "Promo fields verified live: header PromotionID/PromotionStartDateTime/PromotionEndDateTime/ClubID/AdditionalIsCoupon; Group has MinPurchaseAmount/DiscountType; PromotionItem has MinQty/DiscountRate/DiscountedPrice/RewardType. DiscountRate is percent in plain units (5 = 5%), cross-checked against PriceFull shelf prices for the same store. DiscountedPrice is the total for MinQty units.",
+        "Price fields were wrong too: PriceUpdateTime (not PriceUpdateDate, the cause of 'Updated: N/A'), ManufactureName / ManufactureItemDescription (not Manufacturer*). Legacy spellings kept as fallbacks.",
+        "Found during the fix: Carrefour's Stores file is UTF-16LE with a BOM; the UTF-8-only decoder produced 0 stores. decodeText() now honours UTF-16 BOMs.",
+        "Found during the fix: FTP guidance said 'pip install il-supermarket-scarper' (404 on PyPI; the package is il-supermarket-scraper) and passed FTP usernames to enabled_scrapers, which takes ScraperFactory names (RAMI_LEVY). Mega has no ScraperFactory entry.",
+        "Deferred: RewardType / DiscountType codes are not interpreted (no authoritative code table fetched). MinPurchaseAmount is shown 'as published' because Shufersal DiscountType=1 coupons put a value there whose meaning is unverified.",
+        "Deferred: FTP usernames verified live only for RamiLevi, osherad, yohananof, TivTaam; the other ~25 were not probed.",
+        "Deferred: get_chain_files for Carrefour lists files of one date folder only; no date parameter.",
+        "Review deferred: the 10 MB cap also applies to decompressed XML; a large Shufersal PriceFull may exceed it (unverified).",
+        "Review deferred: parseShufersalFileList second pass may pick up FileObject/UpdateCategory paging links as files (unverified).",
+        "Review deferred: the Carrefour promo fixture uses Shufersal nesting; confirm Carrefour PromotionItems structure from a real decoded file.",
+        "Fixed in review: file_type filters are anchored on the type prefix (prices no longer returns PriceFull); gunzip uses maxOutputLength."
+      ]
+    }
+  ]
+}
