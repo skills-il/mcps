@@ -1,0 +1,172 @@
+{
+  "schemaVersion": "1.0",
+  "claims": [
+    {
+      "claim_id": "stop-arrivals-today-empty",
+      "claim": "/stop_arrivals/list with today's GTFS stop id returns an empty list.",
+      "source_url": "https://open-bus-stride-api.hasadna.org.il/stop_arrivals/list?gtfs_stop_id=50678272&limit=3",
+      "raw_snippet": "[]",
+      "fetched_at": "2026-11-29T19:00:00Z",
+      "appears_in": [
+        "src/tools.ts",
+        "README.md"
+      ]
+    },
+    {
+      "claim_id": "stop-arrivals-old-only-times",
+      "claim": "/stop_arrivals/list with an older stop id returns only actual_arrival_time values, no line info.",
+      "source_url": "https://open-bus-stride-api.hasadna.org.il/stop_arrivals/list?gtfs_stop_id=50560336&limit=2",
+      "raw_snippet": "[{\"actual_arrival_time\":\"2026-11-25T05:00:00+00:00\"}",
+      "fetched_at": "2026-11-29T19:00:00Z",
+      "appears_in": [
+        "src/tools.ts"
+      ]
+    },
+    {
+      "claim_id": "gtfs-stop-id-per-day",
+      "claim": "The same stop code 24068 has a different GTFS id each date, so the code (not id) identifies a stop.",
+      "source_url": "https://open-bus-stride-api.hasadna.org.il/gtfs_stops/list?code=24068&date_from=2026-11-25&date_to=2026-11-29&limit=50",
+      "raw_snippet": "{\"id\":50678272,\"date\":\"2026-11-29\",\"code\":24068",
+      "fetched_at": "2026-11-29T19:00:00Z",
+      "appears_in": [
+        "src/tools.ts",
+        "README.md"
+      ]
+    },
+    {
+      "claim_id": "gtfs-ride-stops-by-code",
+      "claim": "/gtfs_ride_stops/list filtered by gtfs_stop__code and arrival_time window returns planned arrivals with route short name and agency.",
+      "source_url": "https://open-bus-stride-api.hasadna.org.il/gtfs_ride_stops/list?gtfs_stop__code=24068&arrival_time_from=2026-11-29T18:00:00%2B02:00&arrival_time_to=2026-11-29T19:00:00%2B02:00&order_by=arrival_time%20asc&limit=2",
+      "raw_snippet": "\"arrival_time\":\"2026-11-29T16:00:00+00:00\",\"departure_time\":\"2026-11-29T16:00:00+00:00\",\"stop_sequence\":1,\"pickup_type\":0,\"drop_off_type\":1,\"shape_dist_traveled\":null,\"gtfs_ride__gtfs_route_id\":10005730,\"gtfs_ride__journey_ref\":\"21999293_281126\",\"gtfs_ride__start_time\":\"2026-11-29T16:00:00+00:00\",\"gtfs_ride__end_time\":\"2026-11-29T18:05:59+00:00\",\"gtfs_stop__date\":\"2026-11-29\",\"gtfs_stop__code\":24068,\"gtfs_stop__lat\":32.083482,\"gtfs_stop__lon\":34.795008,\"gtfs_stop__name\":\"ת. רכבת תל אביב - סבידור/דרך נמיר\",\"gtfs_stop__city\":\"תל אביב יפו\",\"gtfs_route__date\":\"2026-11-29\",\"gtfs_route__line_ref\":16497,\"gtfs_route__operator_ref\":7,\"gtfs_route__route_short_name\":\"833\",\"gtfs_route__route_long_name\":\"ת. רכבת תל אביב - סבידור/דרך נמיר-תל אביב יפו<->שדרות מעלה יצחק/כרכום-נוף הגליל-2#\",\"gtfs_route__route_mkt\":\"11833\",\"gtfs_route__route_direction\":\"2\",\"gtfs_route__route_alternative\":\"#\",\"gtfs_route__agency_name\":\"נסיעות ותיירות\"",
+      "fetched_at": "2026-11-29T19:00:00Z",
+      "appears_in": [
+        "src/tools.ts"
+      ]
+    },
+    {
+      "claim_id": "siri-ride-stops-fields",
+      "claim": "/siri_ride_stops/list returns siri_stop__code, nearest_siri_vehicle_location__recorded_at_time and distance_from_siri_ride_stop_meters per observed passage.",
+      "source_url": "https://open-bus-stride-api.hasadna.org.il/siri_ride_stops/list?gtfs_stop__lat__greater_or_equal=32.082982&gtfs_stop__lat__lower_or_equal=32.083982&gtfs_stop__lon__greater_or_equal=34.794508&gtfs_stop__lon__lower_or_equal=34.795508&siri_vehicle_location__recorded_at_time_from=2026-11-26T08:00:00%2B02:00&siri_vehicle_location__recorded_at_time_to=2026-11-26T08:10:00%2B02:00&limit=2",
+      "raw_snippet": "\"siri_stop__code\":24068,\"siri_ride__siri_route_id\":804,\"siri_ride__journey_ref\":\"2026-11-26-585259413\",\"siri_ride__scheduled_start_time\":\"2026-11-26T05:14:00+00:00\",\"siri_ride__vehicle_ref\":\"14921102\",\"siri_ride__updated_first_last_vehicle_locations\":\"2026-11-27T00:00:33.765013+00:00\",\"siri_ride__first_vehicle_location_id\":9092438856,\"siri_ride__last_vehicle_location_id\":9093176080,\"siri_ride__updated_duration_minutes\":\"2026-11-27T00:00:33.765013+00:00\",\"siri_ride__duration_minutes\":84,\"siri_ride__journey_gtfs_ride_id\":null,\"siri_ride__route_gtfs_ride_id\":164440053,\"siri_ride__gtfs_ride_id\":164440053,\"gtfs_stop__date\":\"2026-11-26\",\"gtfs_stop__code\":24068,\"gtfs_stop__lat\":32.083482,\"gtfs_stop__lon\":34.795008,\"gtfs_stop__name\":\"ת. רכבת תל אביב - סבידור/דרך נמיר\",\"gtfs_stop__city\":\"תל אביב יפו\",\"nearest_siri_vehicle_location__siri_snapshot_id\":2503389,\"nearest_siri_vehicle_location__siri_ride_stop_id\":3973522101,\"nearest_siri_vehicle_location__recorded_at_time\":\"2026-11-26T06:09:11+00:00\",\"nearest_siri_vehicle_location__lon\":34.79491,\"nearest_siri_vehicle_location__lat\":32.083691,\"nearest_siri_vehicle_location__bearing\":14,\"nearest_siri_vehicle_location__velocity\":4,\"nearest_siri_vehicle_location__distance_from_journey_start\":12784,\"nearest_siri_vehicle_location__distance_from_siri_ride_stop_meters\":25",
+      "fetched_at": "2026-11-29T19:00:00Z",
+      "appears_in": [
+        "src/tools.ts"
+      ]
+    },
+    {
+      "claim_id": "timetable-interval-lt-1day",
+      "claim": "route_timetable rejects a planned_start_time window of 1 day or more.",
+      "source_url": "https://open-bus-stride-api.hasadna.org.il/route_timetable/list?planned_start_time_date_from=2026-11-28T00:00:00%2B02:00&planned_start_time_date_to=2026-11-30T00:00:00%2B02:00&line_refs=700&limit=2",
+      "raw_snippet": "\"message\":\"planned_start_time_date_from/to interval must be lower than 1 day\"",
+      "fetched_at": "2026-11-29T19:00:00Z",
+      "appears_in": [
+        "src/tools.ts",
+        "README.md"
+      ]
+    },
+    {
+      "claim_id": "timetable-date-only-422",
+      "claim": "route_timetable rejects a date-only planned_start_time_date_from.",
+      "source_url": "https://open-bus-stride-api.hasadna.org.il/route_timetable/list?planned_start_time_date_from=2026-11-29&line_refs=700&limit=2",
+      "raw_snippet": "\"msg\":\"invalid datetime format\"",
+      "fetched_at": "2026-11-29T19:00:00Z",
+      "appears_in": [
+        "src/tools.ts",
+        "README.md"
+      ]
+    },
+    {
+      "claim_id": "datetime-format-tz",
+      "claim": "Stride datetime filters require format YYYY-MM-DDTHH:MM:SS+Z with a timezone.",
+      "source_url": "https://open-bus-stride-api.hasadna.org.il/openapi.json",
+      "raw_snippet": "Format: \\\"YYYY-MM-DDTHH:MM:SS+Z\\\", e.g. \\\"2021-11-03T15:48:49+02:00\\\". Note that all date/times must have a timezone specification.",
+      "fetched_at": "2026-11-29T19:00:00Z",
+      "appears_in": [
+        "src/tools.ts",
+        "README.md"
+      ]
+    },
+    {
+      "claim_id": "timetable-ok-fields",
+      "claim": "route_timetable with a timezone-qualified window returns planned_arrival_time, gtfs_line_ref and gtfs_ride_id.",
+      "source_url": "https://open-bus-stride-api.hasadna.org.il/route_timetable/list?planned_start_time_date_from=2026-11-29T08:00:00%2B02:00&planned_start_time_date_to=2026-11-29T08:30:00%2B02:00&line_refs=700&limit=1",
+      "raw_snippet": "\"planned_arrival_time\":\"2026-11-29T06:00:00+00:00\",\"gtfs_line_ref\":\"700\"",
+      "fetched_at": "2026-11-29T19:00:00Z",
+      "appears_in": [
+        "src/tools.ts"
+      ]
+    },
+    {
+      "claim_id": "vehicle-bbox-params",
+      "claim": "siri_vehicle_locations bounding-box params are lat__greater_or_equal / lat__lower_or_equal / lon__greater_or_equal / lon__lower_or_equal.",
+      "source_url": "https://open-bus-stride-api.hasadna.org.il/openapi.json",
+      "raw_snippet": "\"name\":\"lon__greater_or_equal\"",
+      "fetched_at": "2026-11-29T19:00:00Z",
+      "appears_in": [
+        "src/tools.ts"
+      ]
+    },
+    {
+      "claim_id": "vehicle-lat-min-ignored",
+      "claim": "The old lat_min param is ignored: lat_min=33.5 still returns a vehicle at lat 32.09.",
+      "source_url": "https://open-bus-stride-api.hasadna.org.il/siri_vehicle_locations/list?recorded_at_time_from=2026-11-29T18:00:00%2B02:00&recorded_at_time_to=2026-11-29T18:05:00%2B02:00&lat_min=33.5&lat_max=33.6&limit=1",
+      "raw_snippet": "\"lat\":32.091053",
+      "fetched_at": "2026-11-29T19:00:00Z",
+      "appears_in": [
+        "src/tools.ts"
+      ]
+    },
+    {
+      "claim_id": "vehicle-no-tz-error",
+      "claim": "siri_vehicle_locations with a datetime lacking timezone fails with 'tzinfo is required'.",
+      "source_url": "https://open-bus-stride-api.hasadna.org.il/siri_vehicle_locations/list?recorded_at_time_from=2026-11-29T16:00:00&recorded_at_time_to=2026-11-29T16:05:00&limit=1",
+      "raw_snippet": "tzinfo is required",
+      "fetched_at": "2026-11-29T19:00:00Z",
+      "appears_in": [
+        "src/tools.ts",
+        "README.md"
+      ]
+    },
+    {
+      "claim_id": "stride-root",
+      "claim": "Stride API root responds.",
+      "source_url": "https://open-bus-stride-api.hasadna.org.il",
+      "raw_snippet": "{\"ok\":true}",
+      "fetched_at": "2026-11-29T19:00:00Z",
+      "appears_in": [
+        "src/client.ts"
+      ]
+    },
+    {
+      "claim_id": "stride-docs",
+      "claim": "Stride API Swagger docs page.",
+      "source_url": "https://open-bus-stride-api.hasadna.org.il/docs",
+      "raw_snippet": "<title>Open Bus Stride API - Swagger UI</title>",
+      "fetched_at": "2026-11-29T19:00:00Z",
+      "appears_in": [
+        "README.md"
+      ]
+    },
+    {
+      "claim_id": "hasadna-site",
+      "claim": "Hasadna (The Public Knowledge Workshop) homepage.",
+      "source_url": "https://www.hasadna.org.il/",
+      "raw_snippet": "<title>הסדנא לידע ציבורי | כנסת פתוחה, מפתח התקציב, כיכר המדינה, פנסיה פתוחה</title>",
+      "fetched_at": "2026-11-29T19:00:00Z",
+      "appears_in": [
+        "README.md"
+      ]
+    },
+    {
+      "claim_id": "api-docs",
+      "claim": "Open Bus Stride API OpenAPI document (title).",
+      "source_url": "https://open-bus-stride-api.hasadna.org.il/openapi.json",
+      "raw_snippet": "\"title\":\"Open Bus Stride API\"",
+      "fetched_at": "2026-11-29T19:00:00Z",
+      "appears_in": [
+        "README.md",
+        "src/client.ts"
+      ]
+    }
+  ]
+}

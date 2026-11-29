@@ -2,11 +2,15 @@
 
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { createRequire } from "node:module";
 import { registerTools } from "./tools.js";
+
+const require = createRequire(import.meta.url);
+const { version } = require("../package.json") as { version: string };
 
 const server = new McpServer({
   name: "openbus-mcp",
-  version: "1.0.0",
+  version,
 });
 
 registerTools(server);

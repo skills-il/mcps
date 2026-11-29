@@ -1,0 +1,26 @@
+{
+  "cycles": [
+    {
+      "version": "1.1.0",
+      "date": "2026-11-29",
+      "lessons": [
+        "get_stop_arrivals was always empty for two reasons: GTFS stop ids are reissued daily (stop code 24068 has a new id every date, several per date), and upstream matches SIRI data to stops in a delayed batch (about 2 to 3 days), so a current id never has rows. /stop_arrivals/list also returns only actual_arrival_time with no line, and without a filter it hits a DB statement timeout.",
+        "Rewrote get_stop_arrivals on stop_code: planned arrivals from /gtfs_ride_stops/list (gtfs_stop__code + arrival_time window, ordered), actual passages from /siri_ride_stops/list (bbox around the stop + recorded_at window, filtered to the exact siri_stop__code, sorted client-side since order_by on that field errors). Breaking param change (gtfs_stop_id removed), hence minor bump.",
+        "Stride datetime filters require a timezone ('tzinfo is required' 500, or 422 'invalid datetime format' for date-only). Tools now take date + HH:MM in Asia/Jerusalem and build offset-qualified ISO strings (DST-aware via Intl longOffset).",
+        "route_timetable rejects windows of 1 day or more ('interval must be lower than 1 day') and times out without line_refs; line_refs is now required and the window is confined to one local date.",
+        "get_vehicle_locations sent lat_min/lat_max/lon_min/lon_max, which Stride silently ignores (lat_min=33.5 returned lat 32.09). Mapped to lat__greater_or_equal etc. Defaults to the last 30 minutes (data is about 20 to 30 minutes behind).",
+        "All API errors now return isError: true with a short message; Python tracebacks and embedded SQL are stripped.",
+        "Output timestamps are converted from UTC to Israel local time with offset.",
+        "Server version is now read from package.json.",
+        "find_stops city is an exact match upstream; description now says 'תל אביב יפו', not 'תל אביב'.",
+        "Deferred: source='actual' is slow (about 12 to 18 s per hour of window) and capped at 3 hours; a stop with many neighbours inside the 55 m box may need more than the 1000-row page.",
+        "Deferred: get_ride_performance actual_start_time often equals planned_start_time upstream (Stride docs: actual count is either None or equal to planned), so it does not measure delay; description no longer promises delays.",
+        "Deferred: search_routes/list_agencies without a date range return 2023 rows first; consider defaulting to today.",
+        "Review deferred: source=actual uses a ~55 m bbox with limit 1000 and no order_by, then filters to the stop code; busy stops can lose passages, and the shown total is matched.length.",
+        "Review deferred: get_vehicle_locations defaults to the last 30 minutes while SIRI lags 20-30 minutes; widen the default or explain empty results.",
+        "Review deferred: planned-arrival destination keeps route_long_name suffixes like '-2#'.",
+        "Fixed in review: default time_to for source=actual clamps to 23:59:59 instead of erroring after 23:00."
+      ]
+    }
+  ]
+}
