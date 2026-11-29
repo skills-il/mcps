@@ -1,0 +1,113 @@
+{
+  "schemaVersion": "1.0",
+  "claims": [
+    {
+      "claim_id": "donation-amount-field",
+      "claim": "The foreign donations resource stores the ILS amount in column \"סכום התרומה בש~ח\" (tilde, not a double quote); the old name 'סכום התרומה בש\"ח' never matched, so totals were always 0.",
+      "source_url": "https://data.gov.il/api/3/action/datastore_search?resource_id=35cb40b5-3f13-4bca-9ce2-488085913107&limit=2",
+      "raw_snippet": "\"סכום התרומה בש~ח\":47416,\"מטבע\":\"אירו\"",
+      "fetched_at": "2026-11-29T18:58:00Z",
+      "appears_in": [
+        "src/tools.ts",
+        "README.md"
+      ]
+    },
+    {
+      "claim_id": "donation-date-field",
+      "claim": "The donation date column is \"תאריך דיווח התרומה\" (report date); there is no \"תאריך קבלת התרומה\" column.",
+      "source_url": "https://data.gov.il/api/3/action/datastore_search?resource_id=35cb40b5-3f13-4bca-9ce2-488085913107&limit=2",
+      "raw_snippet": "\"תאריך דיווח התרומה\":\"29/06/2021\"",
+      "fetched_at": "2026-11-29T18:58:00Z",
+      "appears_in": [
+        "src/tools.ts",
+        "README.md"
+      ]
+    },
+    {
+      "claim_id": "donations-580142214-count",
+      "claim": "Amuta 580142214 has 207 foreign donation records; summing the ILS column across all of them gives 45,674,862 ILS (independent curl sum matched the tool output).",
+      "source_url": "https://data.gov.il/api/3/action/datastore_search?resource_id=35cb40b5-3f13-4bca-9ce2-488085913107&filters=%7B%22%D7%9E%D7%A1%D7%A4%D7%A8%20%D7%A2%D7%9E%D7%95%D7%AA%D7%94%22%3A580142214%7D&limit=0",
+      "raw_snippet": "\"total\": 207",
+      "fetched_at": "2026-11-29T18:58:00Z",
+      "appears_in": [
+        "src/tools.ts"
+      ]
+    },
+    {
+      "claim_id": "amuta-activity-values",
+      "claim": "Distinct values of סיווג פעילות ענפי in the amutot resource (13), stored with '~' in place of commas, e.g. חינוך~ השכלה והכשרה מקצועית, מחקר~ מדע וטכנולוגיה, דת.",
+      "source_url": "https://data.gov.il/api/3/action/datastore_search?resource_id=be5b7935-3922-45d4-9638-08871b17ec95&fields=%D7%A1%D7%99%D7%95%D7%95%D7%92%20%D7%A4%D7%A2%D7%99%D7%9C%D7%95%D7%AA%20%D7%A2%D7%A0%D7%A4%D7%99&distinct=true&limit=1000",
+      "raw_snippet": "{\"סיווג פעילות ענפי\":\"מחקר~ מדע וטכנולוגיה\"}",
+      "fetched_at": "2026-11-29T18:58:00Z",
+      "appears_in": [
+        "src/tools.ts",
+        "README.md"
+      ]
+    },
+    {
+      "claim_id": "pbc-activity-values",
+      "claim": "The public benefit company resource stores the same classification with real commas and has extra values such as התנדבות וקרנות פילנטרופיות and איגודים מקצועיים.",
+      "source_url": "https://data.gov.il/api/3/action/datastore_search?resource_id=85e40960-5426-4f4c-874f-2d1ec1b94609&fields=%D7%A1%D7%99%D7%95%D7%95%D7%92%20%D7%A4%D7%A2%D7%99%D7%9C%D7%95%D7%AA%20%D7%A2%D7%A0%D7%A4%D7%99&distinct=true&limit=1000",
+      "raw_snippet": "{\"סיווג פעילות ענפי\":\"חינוך, השכלה והכשרה מקצועית\"}",
+      "fetched_at": "2026-11-29T18:58:00Z",
+      "appears_in": [
+        "src/tools.ts"
+      ]
+    },
+    {
+      "claim_id": "amuta-status-values",
+      "claim": "Distinct amuta statuses are רשומה, נמחקה, פורקה מרצון, בהליכי פירוק מרצון, חיסול עקב מיזוג, הוגשה בקשת פירוק לבית משפט; 'מחוסלת' (old example) is not a value.",
+      "source_url": "https://data.gov.il/api/3/action/datastore_search?resource_id=be5b7935-3922-45d4-9638-08871b17ec95&fields=%D7%A1%D7%98%D7%98%D7%95%D7%A1%20%D7%A2%D7%9E%D7%95%D7%AA%D7%94&distinct=true&limit=1000",
+      "raw_snippet": "{\"סטטוס עמותה\":\"חיסול עקב מיזוג\"}",
+      "fetched_at": "2026-11-29T18:58:00Z",
+      "appears_in": [
+        "src/tools.ts",
+        "README.md"
+      ]
+    },
+    {
+      "claim_id": "cert-approval-values",
+      "claim": "האם יש אישור takes the values נחתם אישור, אין אישור, מבוטל, בבדיקה מקצועית.",
+      "source_url": "https://data.gov.il/api/3/action/datastore_search?resource_id=cb12ac14-7429-4268-bc03-460f48157858&fields=%D7%94%D7%90%D7%9D%20%D7%99%D7%A9%20%D7%90%D7%99%D7%A9%D7%95%D7%A8&distinct=true&limit=1000",
+      "raw_snippet": "{\"האם יש אישור\":\"בבדיקה מקצועית\"}",
+      "fetched_at": "2026-11-29T18:58:00Z",
+      "appears_in": [
+        "src/tools.ts",
+        "README.md"
+      ]
+    },
+    {
+      "claim_id": "ckan-list-filter",
+      "claim": "datastore_search filters accept a list value (OR): {סיווג פעילות ענפי: [ספורט, דת]} returned 22534 = 4540 + 17994, used when a partial activity matches several values.",
+      "source_url": "https://data.gov.il/api/3/action/datastore_search?resource_id=be5b7935-3922-45d4-9638-08871b17ec95&limit=0",
+      "raw_snippet": "\"total\": 76192",
+      "fetched_at": "2026-11-29T18:58:00Z",
+      "appears_in": [
+        "src/tools.ts",
+        "src/client.ts"
+      ]
+    },
+    {
+      "claim_id": "ckan-api-base",
+      "claim": "data.gov.il exposes the CKAN action API at https://data.gov.il/api/3/action (BASE_URL); the bare base path itself returns a CloudFront 403, the actions under it answer JSON.",
+      "source_url": "https://data.gov.il/api/3/action/package_show?id=moj-amutot",
+      "raw_snippet": "{\"help\": \"https://data.gov.il/api/3/action/help_show?name=package_show\", \"success\": true",
+      "fetched_at": "2026-11-29T19:02:00Z",
+      "appears_in": [
+        "src/client.ts",
+        "README.md"
+      ]
+    },
+    {
+      "claim_id": "dataset-name",
+      "claim": "All four resources belong to the data.gov.il dataset named moj-amutot (מאגר עמותות וחברות לתועלת הציבור).",
+      "source_url": "https://data.gov.il/api/3/action/package_show?id=moj-amutot",
+      "raw_snippet": "\"name\": \"moj-amutot\"",
+      "fetched_at": "2026-11-29T19:02:00Z",
+      "appears_in": [
+        "README.md",
+        "src/client.ts"
+      ]
+    }
+  ]
+}

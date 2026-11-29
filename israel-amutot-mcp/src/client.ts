@@ -2,11 +2,11 @@ const BASE_URL = "https://data.gov.il/api/3/action";
 
 // Resource IDs from the moj-amutot dataset on data.gov.il
 export const RESOURCES = {
-  /** Registered amutot (74,880+ records) */
+  /** Registered amutot (76,000+ records) */
   amutot: "be5b7935-3922-45d4-9638-08871b17ec95",
-  /** Foreign political entity donations (13,300+ records) */
+  /** Foreign political entity donations (13,400+ records) */
   foreignDonations: "35cb40b5-3f13-4bca-9ce2-488085913107",
-  /** Proper management certificate history (324,500+ records) */
+  /** Proper management certificate history (340,000+ records) */
   managementCertificate: "cb12ac14-7429-4268-bc03-460f48157858",
   /** Public benefit companies / חל"צ (1,500 records) */
   publicBenefitCompanies: "85e40960-5426-4f4c-874f-2d1ec1b94609",
@@ -20,7 +20,7 @@ let lastRequestTime = 0;
 interface DatastoreSearchParams {
   resourceId: string;
   q?: string;
-  filters?: Record<string, string | number>;
+  filters?: Record<string, string | number | string[]>;
   limit?: number;
   offset?: number;
   fields?: string[];

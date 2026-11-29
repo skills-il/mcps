@@ -135,7 +135,7 @@ export function registerTools(server: AnyMcpServer): void {
   
   server.tool(
     "get_amuta_donation_summary",
-    "Get a summary of all foreign political entity donations received by a specific amuta. Returns total amount, unique donors, years covered, and full donation list sorted by year. Useful for transparency research and due diligence.",
+    "Get a summary of all foreign political entity donations received by a specific amuta. Returns total amount, unique donors, years covered (totals cover every donation), plus the most recent 100 donations listed by year. Useful for transparency research and due diligence.",
     getAmutaDonationSummarySchema.shape,
     TOOL_HINTS,
     toolHandler(getAmutaDonationSummarySchema, getAmutaDonationSummary)

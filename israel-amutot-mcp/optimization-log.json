@@ -1,0 +1,19 @@
+{
+  "cycles": [
+    {
+      "version": "2.0.2",
+      "date": "2026-11-29",
+      "lessons": [
+        "get_amuta_donation_summary always reported total_amount_ils 0: DONATION_FIELDS.amountILS used 'סכום התרומה בש\"ח' but data.gov.il stores the column as 'סכום התרומה בש~ח'. data.gov.il replaces '\"' and ',' with '~' in column names AND values; always copy names from a live response.",
+        "donationDate pointed at a non-existent column; renamed to reportDate = 'תאריך דיווח התרומה'. It was unused, but kept correct.",
+        "Summary now pages through ALL donations (1000 per call) so totals are complete (was first 100 only); adds per-year ILS totals; lists 100 most recent. Live: 580142214 -> 207 donations, 45,674,862 ILS, matches an independent curl sum.",
+        "search_by_activity / count_amutot / search_public_benefit_company: activity and status filters are exact match on a controlled vocabulary. Inputs are now resolved against the live distinct values (exact after ~/, normalisation, then substring, multiple matches sent as a CKAN list filter). Unknown values return isError listing valid values instead of a silent 0.",
+        "Fixed descriptions: 'מחוסלת' is not an amuta status; certificate approval also has 'מבוטל' and 'בבדיקה מקצועית'. Handler-level 'Error: ...' strings are now thrown so the client gets isError: true.",
+        "All other field names in tools.ts (amutot, certificates, PBC) checked against live datastore_search field lists: all match.",
+        "Deferred: vocab lists are hardcoded snapshots; if the registry adds a classification it will be rejected until the list is updated (error message lists current values, so it fails loudly). City filter is still exact match. datastore_search_sql GROUP BY returns an HTML 404 on data.gov.il, so distinct+count was used instead.",
+        "Review deferred: check_management_certificate says it covers PBCs but filters only on the amuta number; a PBC lookup returned 0 rows.",
+        "Fixed in review: donation summary description now says the list is capped at the most recent 100 (totals cover all). mcp-http-host adapter regenerated."
+      ]
+    }
+  ]
+}

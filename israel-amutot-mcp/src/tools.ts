@@ -31,10 +31,12 @@ const FIELDS = {
 const DONATION_FIELDS = {
   regNumber: "מספר עמותה",
   name: "שם עמותה",
-  donationDate: "תאריך קבלת התרומה",
+  // data.gov.il replaces '"' and ',' in Hebrew text with '~' (also in
+  // column names), so the ILS column is literally "בש~ח".
+  reportDate: "תאריך דיווח התרומה",
   donorEntity: "ישות מדינית זרה תורמת",
   donorType: "סוג ישות מדינית זרה תורמת (קוד)",
-  amountILS: 'סכום התרומה בש"ח',
+  amountILS: "סכום התרומה בש~ח",
   currency: "מטבע",
   exchangeRate: "שער המרה",
   purpose: "מטרת תרומה",
@@ -78,6 +80,85 @@ const PBC_FIELDS = {
   zipCode: "כתובת - מיקוד",
   auditDate: "תאריך ביקורת עומק אחרונה",
 } as const;
+
+// ─── Controlled Vocabularies (distinct values fetched live, 2026-11-29) ─────
+// Filters on these columns are exact match, so free text like "חינוך" must be
+// resolved to the stored value first. The amutot resource stores commas as
+// "~"; the public benefit company resource keeps real commas.
+
+const AMUTA_ACTIVITY_VALUES = [
+  "דת",
+  "חינוך~ השכלה והכשרה מקצועית",
+  "שירותי רווחה",
+  "קהילה וחברה",
+  "ספורט",
+  "תרבות או אמנות",
+  "בריאות או הצלת חיים",
+  "מורשת או הנצחה",
+  "שיכון ופיתוח עירוני",
+  "מחקר~ מדע וטכנולוגיה",
+  "ארגוני סנגור~ שינוי חברתי ופוליטי",
+  "סביבה ובעלי חיים",
+  "קשרים בינלאומיים",
+] as const;
+
+const PBC_ACTIVITY_VALUES = [
+  "חינוך, השכלה והכשרה מקצועית",
+  "קהילה וחברה",
+  "שירותי רווחה",
+  "תרבות או אמנות",
+  "ספורט",
+  "דת",
+  "בריאות או הצלת חיים",
+  "מחקר, מדע וטכנולוגיה",
+  "סביבה ובעלי חיים",
+  "התנדבות וקרנות פילנטרופיות",
+  "שיכון ופיתוח עירוני",
+  "מורשת או הנצחה",
+  "איגודים מקצועיים",
+  "קשרים בינלאומיים",
+  "ארגוני סנגור, שינוי חברתי ופוליטי",
+] as const;
+
+const AMUTA_STATUS_VALUES = [
+  "רשומה",
+  "נמחקה",
+  "פורקה מרצון",
+  "בהליכי פירוק מרצון",
+  "חיסול עקב מיזוג",
+  "הוגשה בקשת פירוק לבית משפט",
+] as const;
+
+function normalizeHe(v: string): string {
+  return v.replace(/[~,]/g, " ").replace(/\s+/g, " ").trim();
+}
+
+/**
+ * Resolve user text to one or more stored classification values.
+ * Exact (after normalising "~" and ","), then substring in either direction.
+ * Throws with the list of valid values when nothing matches.
+ */
+function resolveVocab(
+  input: string,
+  values: readonly string[],
+  label: string
+): string[] {
+  const q = normalizeHe(input);
+  const exact = values.filter((v) => normalizeHe(v) === q);
+  if (exact.length > 0) return exact;
+  const partial = values.filter((v) => {
+    const n = normalizeHe(v);
+    return q.length > 0 && (n.includes(q) || q.includes(n));
+  });
+  if (partial.length > 0) return partial;
+  throw new Error(
+    `Unknown ${label} "${input}". Valid values: ${values.map((v) => normalizeHe(v)).join(" | ")}`
+  );
+}
+
+function vocabFilter(values: string[]): string | string[] {
+  return values.length === 1 ? values[0] : values;
+}
 
 // ─── Shared Helpers ─────────────────────────────────────────────────────────
 
@@ -147,7 +228,7 @@ export async function searchAmuta(
   args: z.infer<typeof searchAmutaSchema>
 ): Promise<string> {
   if (!args.query && !args.number) {
-    return "Error: Provide either a search query (text) or a registration number.";
+    throw new Error("Provide either a search query (text) or a registration number.");
   }
 
   if (args.number) {
@@ -196,7 +277,9 @@ export async function getAmutaDetails(
 export const searchByActivitySchema = z.object({
   activity_type: z
     .string()
-    .describe("Activity classification in Hebrew (e.g. 'חינוך', 'בריאות')"),
+    .describe(
+      "Activity classification in Hebrew. One of: דת, חינוך השכלה והכשרה מקצועית, שירותי רווחה, קהילה וחברה, ספורט, תרבות או אמנות, בריאות או הצלת חיים, מורשת או הנצחה, שיכון ופיתוח עירוני, מחקר מדע וטכנולוגיה, ארגוני סנגור שינוי חברתי ופוליטי, סביבה ובעלי חיים, קשרים בינלאומיים. A unique part also works (e.g. 'חינוך', 'בריאות', 'סביבה')."
+    ),
   city: z
     .string()
     .optional()
@@ -219,8 +302,9 @@ export const searchByActivitySchema = z.object({
 export async function searchByActivity(
   args: z.infer<typeof searchByActivitySchema>
 ): Promise<string> {
-  const filters: Record<string, string> = {
-    [FIELDS.activityClass]: args.activity_type,
+  const activity = resolveVocab(args.activity_type, AMUTA_ACTIVITY_VALUES, "activity_type");
+  const filters: Record<string, string | string[]> = {
+    [FIELDS.activityClass]: vocabFilter(activity),
   };
   if (args.city) {
     filters[FIELDS.city] = args.city;
@@ -233,7 +317,19 @@ export async function searchByActivity(
     limit: args.limit,
     offset: args.offset,
   });
-  return formatResults(result.result.records, result.result.total);
+  if (result.result.records.length === 0) {
+    return `No results found for activity ${activity.join(" / ")}${args.city ? ` in "${args.city}"` : ""}. Total matching: ${result.result.total}. City names must match the registry spelling exactly (e.g. "תל אביב - יפו").`;
+  }
+  return JSON.stringify(
+    {
+      activity_filter: activity,
+      total: result.result.total,
+      count: result.result.records.length,
+      records: result.result.records.map(formatRecord),
+    },
+    null,
+    2
+  );
 }
 
 export const getFinancialInfoSchema = z.object({
@@ -278,11 +374,13 @@ export const countAmutotSchema = z.object({
   status: z
     .string()
     .optional()
-    .describe("Filter by status in Hebrew (e.g. 'רשומה', 'מחוסלת')"),
+    .describe(
+      "Filter by status in Hebrew. One of: רשומה (registered), נמחקה (struck off), פורקה מרצון (voluntarily dissolved), בהליכי פירוק מרצון, חיסול עקב מיזוג, הוגשה בקשת פירוק לבית משפט"
+    ),
   activity_type: z
     .string()
     .optional()
-    .describe("Filter by activity classification in Hebrew"),
+    .describe("Filter by activity classification in Hebrew (same values as search_by_activity, e.g. 'חינוך', 'שירותי רווחה')"),
   city: z
     .string()
     .optional()
@@ -292,12 +390,16 @@ export const countAmutotSchema = z.object({
 export async function countAmutot(
   args: z.infer<typeof countAmutotSchema>
 ): Promise<string> {
-  const filters: Record<string, string> = {};
+  const filters: Record<string, string | string[]> = {};
   if (args.status) {
-    filters[FIELDS.status] = args.status;
+    filters[FIELDS.status] = vocabFilter(
+      resolveVocab(args.status, AMUTA_STATUS_VALUES, "status")
+    );
   }
   if (args.activity_type) {
-    filters[FIELDS.activityClass] = args.activity_type;
+    filters[FIELDS.activityClass] = vocabFilter(
+      resolveVocab(args.activity_type, AMUTA_ACTIVITY_VALUES, "activity_type")
+    );
   }
   if (args.city) {
     filters[FIELDS.city] = args.city;
@@ -357,7 +459,7 @@ export async function searchForeignDonations(
   args: z.infer<typeof searchForeignDonationsSchema>
 ): Promise<string> {
   if (!args.query && !args.registration_number && !args.year) {
-    return "Error: Provide at least one filter: query text, registration_number, or year.";
+    throw new Error("Provide at least one filter: query text, registration_number, or year.");
   }
 
   const filters: Record<string, string | number> = {};
@@ -386,41 +488,65 @@ export const getAmutaDonationSummarySchema = z.object({
     .describe("Amuta registration number (starts with 58)"),
 });
 
+const DONATION_PAGE = 1000;
+const DONATION_LIST_CAP = 100;
+
 export async function getAmutaDonationSummary(
   args: z.infer<typeof getAmutaDonationSummarySchema>
 ): Promise<string> {
-  const result = await datastoreSearch({
-    resourceId: RESOURCES.foreignDonations,
-    filters: { [DONATION_FIELDS.regNumber]: args.registration_number },
-    limit: 100,
-    sort: `${DONATION_FIELDS.year} desc`,
-  });
+  const filters = { [DONATION_FIELDS.regNumber]: args.registration_number };
+  const sort = `${DONATION_FIELDS.year} desc`;
 
-  if (result.result.records.length === 0) {
+  // Fetch every donation (in pages) so totals cover the full history, not
+  // just the first page. Only the first DONATION_LIST_CAP are listed.
+  const all: Record<string, unknown>[] = [];
+  let total = 0;
+  for (let offset = 0; offset === 0 || offset < total; offset += DONATION_PAGE) {
+    const page = await datastoreSearch({
+      resourceId: RESOURCES.foreignDonations,
+      filters,
+      limit: DONATION_PAGE,
+      offset,
+      sort,
+    });
+    total = page.result.total;
+    all.push(...page.result.records);
+    if (page.result.records.length < DONATION_PAGE) break;
+  }
+
+  if (all.length === 0) {
     return `No foreign donations found for amuta ${args.registration_number}`;
   }
 
-  const records = result.result.records.map(formatRecord);
   let totalILS = 0;
   const donors = new Set<string>();
-  const years = new Set<number>();
+  const byYear = new Map<number, number>();
 
-  for (const r of result.result.records) {
+  for (const r of all) {
     const amount = Number(r[DONATION_FIELDS.amountILS]) || 0;
     totalILS += amount;
     if (r[DONATION_FIELDS.donorEntity]) donors.add(String(r[DONATION_FIELDS.donorEntity]));
-    if (r[DONATION_FIELDS.year]) years.add(Number(r[DONATION_FIELDS.year]));
+    const year = Number(r[DONATION_FIELDS.year]);
+    if (year) byYear.set(year, (byYear.get(year) ?? 0) + amount);
   }
 
-  const isTruncated = result.result.total > result.result.records.length;
+  const name = all[0][DONATION_FIELDS.name];
+  const listed = all.slice(0, DONATION_LIST_CAP).map(formatRecord);
   return JSON.stringify({
-    total_donations: result.result.total,
-    total_amount_ils: totalILS,
+    registration_number: args.registration_number,
+    ...(name ? { name } : {}),
+    total_donations: total,
+    total_amount_ils: Math.round(totalILS),
     unique_donors: donors.size,
-    years_covered: [...years].sort((a, b) => b - a),
-    showing: records.length,
-    ...(isTruncated && { warning: `Only ${records.length} of ${result.result.total} donations fetched; totals are partial` }),
-    donations: records,
+    amount_ils_by_year: Object.fromEntries(
+      [...byYear.entries()].sort((x, y) => y[0] - x[0]).map(([y, v]) => [String(y), Math.round(v)])
+    ),
+    years_covered: [...byYear.keys()].sort((x, y) => y - x),
+    showing: listed.length,
+    ...(listed.length < all.length && {
+      note: `Totals cover all ${all.length} donations; only the ${listed.length} most recent are listed. Use search_foreign_donations with registration_number and offset for the rest.`,
+    }),
+    donations: listed,
   }, null, 2);
 }
 
@@ -475,7 +601,7 @@ export const searchCertificatesSchema = z.object({
   has_approval: z
     .string()
     .optional()
-    .describe("Filter by approval status: 'נחתם אישור' (approved) or 'אין אישור' (not approved)"),
+    .describe("Filter by approval status, exact value: 'נחתם אישור' (approved), 'אין אישור' (not approved), 'מבוטל' (cancelled), 'בבדיקה מקצועית' (under review)"),
   query: z
     .string()
     .optional()
@@ -542,7 +668,7 @@ export const searchPublicBenefitCompanySchema = z.object({
   activity_type: z
     .string()
     .optional()
-    .describe("Activity classification in Hebrew"),
+    .describe("Activity classification in Hebrew, e.g. 'חינוך', 'קהילה וחברה', 'התנדבות וקרנות פילנטרופיות' (a unique part of the name works)"),
   limit: z
     .number()
     .int()
@@ -562,7 +688,7 @@ export async function searchPublicBenefitCompany(
   args: z.infer<typeof searchPublicBenefitCompanySchema>
 ): Promise<string> {
   if (!args.query && !args.number && !args.activity_type) {
-    return "Error: Provide at least one filter: query text, number, or activity_type.";
+    throw new Error("Provide at least one filter: query text, number, or activity_type.");
   }
 
   if (args.number) {
@@ -574,9 +700,11 @@ export async function searchPublicBenefitCompany(
     return formatResults(result.result.records, result.result.total);
   }
 
-  const filters: Record<string, string> = {};
+  const filters: Record<string, string | string[]> = {};
   if (args.activity_type) {
-    filters[PBC_FIELDS.activityClass] = args.activity_type;
+    filters[PBC_FIELDS.activityClass] = vocabFilter(
+      resolveVocab(args.activity_type, PBC_ACTIVITY_VALUES, "activity_type")
+    );
   }
 
   const result = await datastoreSearch({
