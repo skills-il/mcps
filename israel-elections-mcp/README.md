@@ -37,7 +37,7 @@ claude mcp add israel-elections npx -- -y @skills-il/israel-elections-mcp
 - `get_election_results`: Settlement-level election results for a given Knesset (eligible voters, turnout, valid/invalid ballots, party-by-party vote tallies). Party ballot letters are translated to full party names (Hebrew + English) per election year.
 - `search_settlements`: Find settlements by name across the elections datasets.
 - `get_turnout`: Voter turnout (eligible / actual / valid) for a settlement and Knesset.
-- `compare_elections`: Compare results for the same settlement across multiple Knesset elections.
+- `compare_elections`: Compare results for the same settlement across Knesset 21-25. Returns a turnout table with one column per election (in order 21, 22, 23, 24, 25, with N/A where the settlement is missing), a row showing which settlement record each election matched, and the top 5 parties per election.
 
 Supported Knessets: 21 (April 2019), 22 (September 2019), 23 (March 2020), 24 (March 2021), 25 (November 2022).
 

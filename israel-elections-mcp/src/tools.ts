@@ -260,6 +260,7 @@ export function registerTools(server: McpServer): void {
               text: `Error: ${error instanceof Error ? error.message : String(error)}`,
             },
           ],
+          isError: true,
         };
       }
     }
@@ -334,6 +335,7 @@ export function registerTools(server: McpServer): void {
               text: `Error: ${error instanceof Error ? error.message : String(error)}`,
             },
           ],
+          isError: true,
         };
       }
     }
@@ -405,6 +407,7 @@ export function registerTools(server: McpServer): void {
               text: `Error: ${error instanceof Error ? error.message : String(error)}`,
             },
           ],
+          isError: true,
         };
       }
     }
@@ -451,7 +454,7 @@ export function registerTools(server: McpServer): void {
             content: [
               {
                 type: "text" as const,
-                text: `No election data found for "${settlement_name}" in any Knesset (23, 24, 25). Try using search_settlements to find the exact name.`,
+                text: `No election data found for "${settlement_name}" in any Knesset (${SUPPORTED_KNESSETS.join(", ")}). Try using search_settlements to find the exact name.`,
               },
             ],
           };
@@ -464,8 +467,21 @@ export function registerTools(server: McpServer): void {
         // Turnout comparison table
         lines.push("## Turnout Comparison");
         lines.push("");
-        lines.push("| Metric | Knesset 23 | Knesset 24 | Knesset 25 |");
-        lines.push("|---|---|---|---|");
+        // Header and every row are built from the same `results` array (one
+        // entry per SUPPORTED_KNESSETS element, in order), so column N of the
+        // header always matches cell N of each row.
+        lines.push(
+          `| Metric | ${results.map((r) => `Knesset ${r.knesset}`).join(" | ")} |`
+        );
+        lines.push(`|---|${results.map(() => "---").join("|")}|`);
+
+        // Show which record each election resolved to, since the fuzzy
+        // fallback in resolveSettlement may match a different spelling.
+        lines.push(
+          `| Matched settlement | ${results
+            .map((r) => (r.found && r.record ? String(r.record["שם ישוב"] || "").trim() : "N/A"))
+            .join(" | ")} |`
+        );
 
         const metrics = [
           { label: "Eligible voters", field: "בזב" },
@@ -522,6 +538,7 @@ export function registerTools(server: McpServer): void {
               text: `Error: ${error instanceof Error ? error.message : String(error)}`,
             },
           ],
+          isError: true,
         };
       }
     }

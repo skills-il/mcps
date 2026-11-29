@@ -1,0 +1,49 @@
+{
+  "schemaVersion": "1.0",
+  "claims": [
+    {
+      "claim_id": "haifa-k21-turnout",
+      "claim": "Knesset 21 settlement resource 1a1c7b2b-e819-4ba9-b159-d68e3566c58b has Haifa row with these eligible/voters/invalid/valid counts; compare_elections shows them under the 'Knesset 21' column.",
+      "source_url": "https://data.gov.il/api/3/action/datastore_search?resource_id=1a1c7b2b-e819-4ba9-b159-d68e3566c58b&filters={\"שם ישוב\":\"חיפה\"}&fields=שם ישוב,בזב,מצביעים,פסולים,כשרים",
+      "raw_snippet": "{\"שם ישוב\":\"חיפה\",\"בזב\":247866,\"מצביעים\":145606,\"פסולים\":1028,\"כשרים\":144578}",
+      "fetched_at": "2026-11-29T18:43:08Z",
+      "appears_in": [
+        "src/tools.ts",
+        "src/client.ts"
+      ]
+    },
+    {
+      "claim_id": "haifa-k23-turnout",
+      "claim": "Knesset 23 settlement resource 3dc36e20-25d6-4496-ba6a-71d9bc917349 has Haifa row with these eligible/voters/invalid/valid counts; compare_elections shows them under the 'Knesset 23' column.",
+      "source_url": "https://data.gov.il/api/3/action/datastore_search?resource_id=3dc36e20-25d6-4496-ba6a-71d9bc917349&filters={\"שם ישוב\":\"חיפה\"}&fields=שם ישוב,בזב,מצביעים,פסולים,כשרים",
+      "raw_snippet": "{\"שם ישוב\":\"חיפה\",\"בזב\":249627,\"מצביעים\":145488,\"פסולים\":863,\"כשרים\":144625}",
+      "fetched_at": "2026-11-29T18:43:08Z",
+      "appears_in": [
+        "src/tools.ts",
+        "src/client.ts"
+      ]
+    },
+    {
+      "claim_id": "haifa-k25-turnout",
+      "claim": "Knesset 25 settlement resource b392b8ee-ba45-4ea0-bfed-f03a1a36e99c has Haifa row with these eligible/voters/invalid/valid counts; compare_elections shows them under the 'Knesset 25' column.",
+      "source_url": "https://data.gov.il/api/3/action/datastore_search?resource_id=b392b8ee-ba45-4ea0-bfed-f03a1a36e99c&filters={\"שם ישוב\":\"חיפה\"}&fields=שם ישוב,בזב,מצביעים,פסולים,כשרים",
+      "raw_snippet": "{\"שם ישוב\":\"חיפה\",\"בזב\":253292,\"מצביעים\":140650,\"פסולים\":886,\"כשרים\":139764}",
+      "fetched_at": "2026-11-29T18:43:08Z",
+      "appears_in": [
+        "src/tools.ts",
+        "src/client.ts"
+      ]
+    },
+    {
+      "claim_id": "api-base",
+      "claim": "The CKAN action API base is https://data.gov.il/api/3/action (data.gov.il), echoed in the help field of every datastore_search response.",
+      "source_url": "https://data.gov.il/api/3/action/datastore_search?resource_id=1a1c7b2b-e819-4ba9-b159-d68e3566c58b&filters={\"שם ישוב\":\"חיפה\"}&fields=שם ישוב,בזב,מצביעים,פסולים,כשרים",
+      "raw_snippet": "\"help\": \"https://data.gov.il/api/3/action/help_show?name=datastore_search\"",
+      "fetched_at": "2026-11-29T18:43:08Z",
+      "appears_in": [
+        "src/client.ts",
+        "README.md"
+      ]
+    }
+  ]
+}

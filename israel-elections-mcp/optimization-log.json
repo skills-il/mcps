@@ -1,0 +1,17 @@
+{
+  "cycles": [
+    {
+      "version": "1.1.2",
+      "date": "2026-11-29",
+      "lessons": [
+        "Bug fixed: compare_elections turnout header was hardcoded to Knesset 23/24/25 while rows had 5 cells (K21-K25), so the 'Knesset 25' column showed K23 numbers. Header and rows are now generated from the same results array (SUPPORTED_KNESSETS order). Verified Haifa K21/K23/K25 against raw datastore_search rows.",
+        "Also fixed: 'not found' message listed (23, 24, 25); now derived from SUPPORTED_KNESSETS.",
+        "Added a 'Matched settlement' row so a fuzzy resolveSettlement fallback that picks a different spelling per election is visible instead of silent.",
+        "Catch blocks now return isError: true. SDK bumped to ^1.12.1.",
+        "Deferred: resolveSettlement fuzzy fallback can still choose a different locality than intended (e.g. short names); it is only surfaced, not prevented.",
+        "Deferred: compare_elections queries the five Knessets sequentially (about 1.7 to 3.4 s); could be parallel but the client throttle serializes anyway.",
+        "Open: Knesset 26 not checked; add its resource id when the Central Elections Committee publishes it on data.gov.il."
+      ]
+    }
+  ]
+}
