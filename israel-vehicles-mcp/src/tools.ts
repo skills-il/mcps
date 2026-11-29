@@ -520,7 +520,7 @@ export function registerTools(server: McpServer): void {
           `- **Vehicle**: ${rec.tozeret_nm} ${rec.kinuy_mishari || ""} (${rec.shnat_yitzur})`,
           `- **Last test**: ${rec.mivchan_acharon_dt || "N/A"}`,
           `- **Valid until**: ${validUntil || "N/A"}`,
-          `- **Status**: ${isValid ? "VALID" : "EXPIRED"}`,
+          `- **Status**: ${!/^\d{4}-\d{2}-\d{2}$/.test(validDay) ? "UNKNOWN (no test expiry date in the registry)" : isValid ? "VALID" : "EXPIRED"}`,
         ];
 
         if (!isValid && validUntil) {
